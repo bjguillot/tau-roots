@@ -1,0 +1,17 @@
+# Finite-Difference Quadratic Witness (G=8)
+# Gates: 8 | Output Register: r9 | Exact Verified Distinct Integer Roots: 6 | Density: 0.7500 roots/gate
+# Verification Method: Exact end-to-end BigInteger SLP evaluation (f(x) == 0 in Z)
+# Convention: r0 = 1, r1 = x; gates r2..r9 use {ADD, SUB, MUL}
+
+[GATES]
+r2 = r0 + r0
+r3 = r1 - r0
+r4 = r1 * r3
+r5 = r4 - r2
+r6 = r4 * r5
+r7 = r2 + r2
+r8 = r5 - r7
+r9 = r6 * r8
+
+[EXACT_VERIFIED_ROOTS] (6 distinct integers)
+-2, -1, 0, 1, 2, 3

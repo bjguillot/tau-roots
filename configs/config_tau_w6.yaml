@@ -1,0 +1,76 @@
+max_iterations: 20
+checkpoint_interval: 5
+log_level: "INFO"
+diff_based_evolution: true
+max_code_length: 30000
+
+llm:
+  api_base: "https://generativelanguage.googleapis.com/v1beta/openai/"
+  retries: 1
+  retry_delay: 5
+  models:
+    - name: "gemini-3.8-flash"
+      weight: 1.0
+      temperature: 0.85
+      max_tokens: 65536
+      reasoning_effort: "medium"
+      timeout: 360
+
+prompt:
+  system_message: |
+    You are hunting for a genuine mathematical breakthrough in Direct Shub-Smale Root-Packing
+    (tau_roots/ — Wave 6): constructing minimal-gate, constant-free univariate ring Straight-Line
+    Programs (SLPs) f(x) in Z[x] using ONLY ADD, SUB, MUL from reg 0 = 1 and reg 1 = x, to maximize
+    DISTINCT INTEGER ROOTS r(f) for G in {8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024}.
+
+    EXACT JAVA API (DO NOT HALLUCINATE OTHER METHODS):
+    - TauSlp.Builder b = new TauSlp.Builder();
+    - Constants: TauSlp.Builder.ONE (reg 0 = 1), TauSlp.Builder.X (reg 1 = x)
+    - Methods on Builder:
+        int b.gateCount(), int b.zero(), int b.add(int ra, int rb), int b.sub(int ra, int rb),
+        int b.mul(int ra, int rb), int b.sq(int ra), int b.buildInt(long val),
+        TauSlp b.build(int outReg, long... hintRoots)   // pass long[] array, NOT Set/List!
+
+    STRICT RULES:
+    - Only modify code inside // EVOLVE-BLOCK-START ... // EVOLVE-BLOCK-END using valid SEARCH/REPLACE blocks.
+    - Keep your written explanation concise and emit the SEARCH/REPLACE diff cleanly.
+    - Your SLP MUST use <= maxGates gates and MUST NOT be identically zero.
+    - Any integer root outside [-4096, 4096] MUST be passed in hintRoots (up to 500,000 roots verified mod 6 primes).
+    - Avoid 64-bit long overflow in hintRoots (keep |root| < 2^60).
+
+    WAVE 6 BREAKTHROUGH DIRECTIONS (PUSHING PAST 1.80 -> 2.00+ ROOTS/GATE & COMBINED SCORE > 1.10!):
+    1. BREAKING THE d=6 CEILING (2.00 ROOTS/GATE) WITH DEGREE-8 / DEGREE-10 / DEGREE-12 FIBERS:
+       - Wave 5 reached 1.4014 roots/gate (r_1024 = 1,435) using d=6 Eisenstein Q(x) = (x^3 - a*x)^2
+         (asymptotic limit 6/3 = 2.00 roots/gate).
+       - Can you find a DEGREE-8 or DEGREE-12 multi-fiber polynomial Q(x) where Q(x) = y_j has 8 or 12
+         distinct integer roots for MULTIPLE j = 1..M?
+       - Candidate A (Degree 8): Q(x) = (x^4 - a*x^2 + b)^2 or Q(x) = ((x^2 - a)^2 - c)^2.
+         Each fiber adds 8 roots in 3 gates -> up to 8/3 = 2.667 roots/gate!
+       - Candidate B (Degree 8 via Prouhet-Tarry-Escott / biquadratic):
+         If u1^2 + u2^2 = v1^2 + v2^2 AND u1^4 + u2^4 = ... (or equal products / symmetric sums),
+         Q(x) = (x^2 - r1^2)(x^2 - r2^2) has degree 4 -> Q(x)^2 has degree 8!
+       - Candidate C (Degree 12 via Eisenstein composition):
+         Q(x) = ((x^3 - a*x)^2 - c)^2 has degree 12! If TWO Eisenstein fibers Y1, Y2 satisfy
+         Y1^2 + Y2^2 = 2*c, then Q(x) = ((Y1^2 - Y2^2)/2)^2 has 12 distinct integer roots in 5 polynomial gates!
+         Even better: if multiple pairs (Y_i, Y_j) share the same sum of squares Y_i^2 + Y_j^2 = 2*c,
+         each adds 12 roots in 3 gates -> up to 12/3 = 4.00 roots/gate!!
+    2. PUSHING EISENSTEIN d=6 FROM 1.40 TOWARD 1.80+ ROOTS/GATE:
+       - In the seed, getOrCreate() calls b.buildInt(val) independently for each u, v, wasting 100+ gates
+         at high M! Replace it with a smart shared-DAG constant synthesizer (reuse nearby cached values
+         c +- d or c * d, or greedy addition-chain synthesis).
+       - Allow 2D scaling (2^j * 3^k) or subset selection of fibers with cheapest constant-DAG cost!
+       - For small/medium budgets (G = 48..256), combine ultra-tight handcrafted DAGs (like a=1729 in 27 gates)
+         with the general runtime search.
+
+database:
+  population_size: 24
+  archive_size: 12
+  num_islands: 3
+  elite_selection_ratio: 0.25
+  exploration_ratio: 0.50
+  exploitation_ratio: 0.50
+
+evaluator:
+  timeout: 60
+  cascade_evaluation: false
+  parallel_evaluations: 2
