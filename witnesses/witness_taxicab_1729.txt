@@ -1,7 +1,8 @@
-# Taxicab a=1729 Complete 4-Fiber SLP (27 constant + 11 poly = 38 gates)
-# Gates: 38 | Output Register: r39 | Exact Verified Distinct Integer Roots: 24 | Density: 0.6316 roots/gate
+# Taxicab a=1729 Complete 4-Fiber SLP (25 constant + 11 poly = 36 gates)
+# Gates: 36 | Output Register: r37 | Exact Verified Distinct Integer Roots: 24 | Density: 0.6667 roots/gate
 # Verification Method: Exact end-to-end BigInteger SLP evaluation (f(x) == 0 in Z)
-# Convention: r0 = 1, r1 = x; gates r2..r39 use {ADD, SUB, MUL}
+# Parameters: a=1729, M=4, K=1, C(M)=25
+# Convention: r0 = 1, r1 = x; gates r2..r37 use {ADD, SUB, MUL}
 
 [GATES]
 r2 = r0 + r0
@@ -9,39 +10,37 @@ r3 = r2 * r2
 r4 = r2 * r3
 r5 = r4 + r2
 r6 = r4 + r3
-r7 = r3 * r3
-r8 = r6 - r0
-r9 = r3 * r8
+r7 = r6 - r0
+r8 = r3 * r7
+r9 = r8 - r0
 r10 = r9 - r0
-r11 = r10 - r0
-r12 = r6 * r6
-r13 = r12 + r9
-r14 = r13 + r11
-r15 = r6 * r5
-r16 = r4 + r0
-r17 = r15 - r16
-r18 = r17 * r15
-r19 = r18 * r18
-r20 = r13 * r15
-r21 = r20 * r20
-r22 = r14 * r15
-r23 = r22 * r22
-r24 = r10 * r15
-r25 = r24 * r24
-r26 = r6 * r12
-r27 = r26 + r0
-r28 = r3 * r7
-r29 = r1 * r1
-r30 = r29 - r27
-r31 = r30 * r30
-r32 = r29 * r31
-r33 = r32 - r19
-r34 = r32 - r21
-r35 = r32 - r23
-r36 = r32 - r25
-r37 = r33 * r34
-r38 = r35 * r36
-r39 = r37 * r38
+r11 = r6 * r6
+r12 = r11 + r8
+r13 = r12 + r10
+r14 = r6 * r5
+r15 = r4 + r0
+r16 = r14 - r15
+r17 = r16 * r14
+r18 = r17 * r17
+r19 = r12 * r14
+r20 = r19 * r19
+r21 = r13 * r14
+r22 = r21 * r21
+r23 = r9 * r14
+r24 = r23 * r23
+r25 = r6 * r11
+r26 = r25 + r0
+r27 = r1 * r1
+r28 = r27 - r26
+r29 = r28 * r28
+r30 = r27 * r29
+r31 = r30 - r18
+r32 = r30 - r20
+r33 = r30 - r22
+r34 = r30 - r24
+r35 = r31 * r32
+r36 = r33 * r34
+r37 = r35 * r36
 
 [EXACT_VERIFIED_ROOTS] (24 distinct integers)
 -48, -47, -45, -43, -40, -37, -32, -25, -23, -15, -8, -3

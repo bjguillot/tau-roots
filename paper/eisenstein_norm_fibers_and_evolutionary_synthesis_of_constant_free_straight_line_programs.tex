@@ -1,0 +1,281 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage[english, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\title{Eisenstein Norm Fibers and Evolutionary Synthesis of Constant-Free Straight-Line Programs with Many Integer Roots}
+\author{B.J. Guillot\\
+\small Independent Researcher\\
+\small \url{https://github.com/bjguillot/tau-roots}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Shub--Smale $\tau$-conjecture posits that the number of distinct integer roots of a non-zero univariate polynomial $f \in \mathbb{Z}[x]$ is polynomially bounded in its constant-free straight-line program (SLP) complexity $\tau(f)$. While prior work has focused on asymptotic upper bounds or exhaustive certification for very small circuit lengths ($\tau \le 8$), explicit constructive lower bounds for medium-to-large gate budgets ($G \le 1024$) remain comparatively unexplored. We present an explicit algebraic construction and an evolutionary search study yielding constant-free ring SLP witnesses with high integer-root density across gate budgets $G \in \{8, \dots, 1024\}$. Our main contributions are: (1) an explicit degree-6 multi-fiber identity $F_{a,Y}(x) = x^2(x^2 - a)^2 - Y^2$ derived from Eisenstein norm representations $a = u^2 + uv + v^2$ in $\mathbb{Z}[\omega]$, together with the single-variable synthesis identity $Y = v(a - v^2)$; (2) a dyadic collision-elimination criterion based on odd parts coupled with a bounded branch-and-bound Maximum Independent Set (MIS) solver and a shared constant-DAG synthesizer; and (3) exact-certified constructive witnesses---verified in arbitrary-precision integer arithmetic---achieving $155$ distinct integer roots in $128$ gates ($1.2109$ roots/gate) and $1{,}669$ distinct integer roots in $1{,}024$ gates ($1.6299$ roots/gate). We also analyze the template-specific $d/3$ linear density limit of fixed-degree scaling architectures and provide a transparent reproducibility and AI-usage disclosure.
+\end{abstract}
+
+\section{Introduction}
+
+In 1995, Shub and Smale formulated the $\tau$-conjecture: there exists a universal constant $c > 0$ such that any non-zero polynomial $f \in \mathbb{Z}[x]$ computable by a constant-free straight-line program of length $\tau$ has at most $(1 + \tau)^c$ distinct integer roots~\cite{ShubSmale1995}. The conjecture sits at a central junction of algebraic complexity theory: B\"urgisser showed that the $\tau$-conjecture implies a separation of the constant-free algebraic complexity classes $\mathrm{VP}^0 \neq \mathrm{VNP}^0$~\cite{Burgisser2000,Burgisser2026}, and Koiran's real $\tau$-conjecture similarly connects structured root bounds to arithmetic circuit lower bounds for the permanent~\cite{Koiran2011}.
+
+Recent exhaustive computational work has established exact maxima for tiny gate budgets, including an exact census of integer roots for constant-free SLPs of length at most $8$~\cite{BottomTau2026}. For larger budgets ($G = 32 \dots 1024$), exhaustive enumeration is intractable, and constructive lower bounds on $z_{\max}(G)$ rely on explicit algebraic families combined with multi-target addition-chain / constant-DAG synthesis~\cite{Knuth1997}. While trivial linear-factor constructions achieve $0.5G$ roots and all fixed-degree fiber families remain asymptotically linear $O(G)$, pushing the concrete linear constant well above $1.0$ root/gate at finite budgets requires nontrivial norm geometry and constant sharing.
+
+Inspired by recent progress in LLM-guided evolutionary algorithm synthesis~\cite{AlphaEvolve2025}, we used an island-based MAP-Elites framework (\texttt{OpenEvolve}) to search for explicit constant-free SLP witnesses across $G \in \{8, \dots, 1024\}$. Rather than claiming asymptotic progress toward resolving the $\tau$-conjecture, this note presents the resulting mathematical constructions, proves their root and collision properties, certifies every reported witness in exact integer arithmetic, and documents the evolutionary methodology and its structural ceilings.
+
+\section{Formal Model and Definitions}
+
+Because concrete root counts depend sensitively on the instruction set, we fix the following constant-free ring SLP model.
+
+\begin{definition}[Constant-Free Ring SLP]
+A \emph{constant-free ring straight-line program} of length $G$ is a sequence of $G$ gates $g_2, g_3, \dots, g_{G+1}$ over input registers $r_0 = 1$ and $r_1 = x$, where each gate $g_i$ computes
+\[
+r_i = r_j \circ r_k, \qquad 0 \le j, k < i, \quad \circ \in \{+, -, \times\}.
+\]
+Repeated operands are permitted (in particular, squaring $r_j \times r_j$ costs $1$ gate), no constants other than $r_0 = 1$ are available without synthesis, every gate in the sequence counts toward $G$, and the output polynomial is $f(x) = r_{G+1} \in \mathbb{Z}[x]$.
+\end{definition}
+
+Let $z(f) = |\{x \in \mathbb{Z} : f(x) = 0\}|$ denote the number of distinct integer roots of a non-zero polynomial $f \in \mathbb{Z}[x]$. We distinguish the theoretical global maximum
+\[
+z_{\max}(G) = \max \{ z(f) : f \in \mathbb{Z}[x] \setminus \{0\},\; \tau(f) \le G \}
+\]
+from the constructive lower bound $R_{\mathrm{found}}(G) = z(f_G) \le z_{\max}(G)$ achieved by an explicit witness $f_G$ of length at most $G$. Each witness generator is allowed to depend on $G$ (non-uniform family of SLPs).
+
+\section{Algebraic Constructions}
+
+\subsection{Finite-Difference Quadratics ($d = 2$)}
+Let $Q(x) = x(x - 1)$. For any integer $k \ge 0$, the shifted polynomial $Q(x) - k(k+1) = (x+k)(x-k-1)$ has two distinct integer roots $\{-k, k+1\}$. Since $k(k+1) - (k-1)k = 2k$, successive factors satisfy the 3-gate recurrence
+\[
+\text{step}_k = \text{step}_{k-1} + 2, \qquad F_k(x) = F_{k-1}(x) - \text{step}_k, \qquad P_k(x) = P_{k-1}(x) \cdot F_k(x).
+\]
+For $G = 8$, this yields the explicit witness $f_8(x) = Q(x)(Q(x)-2)(Q(x)-6)$ with $z(f_8) = 6$ distinct roots $\{-2, -1, 0, 1, 2, 3\}$:
+\begin{align*}
+r_2 &= r_0 + r_0 \;\; (2), & r_3 &= r_1 - r_0 \;\; (x-1), & r_4 &= r_1 \cdot r_3 \;\; (Q), & r_5 &= r_4 - r_2 \;\; (Q-2), \\
+r_6 &= r_4 \cdot r_5, & r_7 &= r_2 + r_2 \;\; (4), & r_8 &= r_5 - r_7 \;\; (Q-6), & r_9 &= r_6 \cdot r_8.
+\end{align*}
+When $2$ slack gates remain after a final step with $k \ge 2$, the existing register $\text{step}_k = 2k$ can be reused to append a linear factor $(x - 2k)$ at a cost of $2$ gates ($0.5$ roots/gate); the condition $k \ge 2$ avoids colliding with the root $k + 1 = 2$ at $k = 1$. Asymptotically, this family yields $2/3 \approx 0.6667$ roots/gate.
+
+\subsection{Gaussian Norm Fibers in $\mathbb{Z}[i]$ ($d = 4$)}
+For an integer $a > 0$ admitting representations $2a = u^2 + v^2$ with odd $u > v > 0$, define $d = (u^2 - v^2)/2 \in \mathbb{Z}$. Then the degree-4 level-set polynomial
+\[
+G_{a,d}(x) = (x^2 - a)^2 - d^2 = (x^2 - u^2)(x^2 - v^2)
+\]
+vanishes at four distinct integer roots $\{\pm u, \pm v\}$. If $2a$ has $M$ such representations (e.g., $a = 325$ or $a = 5525$, products of primes $p \equiv 1 \pmod 4$), evaluating $Q(x) = (x^2 - a)^2$ once and subtracting $d_j^2$ for $j = 1, \dots, M$ yields $4M$ roots per scaling step.
+
+\subsection{Eisenstein Norm Fibers in $\mathbb{Z}[\omega]$ ($d = 6$)}
+Let $\omega = e^{2\pi i / 3}$ satisfy $\omega^2 + \omega + 1 = 0$. In the ring of Eisenstein integers $\mathbb{Z}[\omega]$, the norm of $u - v\omega$ is $N(u - v\omega) = u^2 + uv + v^2$. Products of $k$ distinct primes $p_i \equiv 1 \pmod 3$ admit $2^{k-1}$ distinct representations $a = u^2 + uv + v^2$ with $u > v > 0$ up to unit association and conjugation.
+
+\begin{proposition}[Eisenstein Fiber Identity]
+Let $u, v \in \mathbb{Z}$ satisfy $u > v > 0$, and set $w = u + v$, $a = u^2 + uv + v^2$, and $Y = uvw$. Then:
+\begin{enumerate}
+    \item $Y = v(a - v^2)$.
+    \item The degree-6 monic polynomial $F_{a,Y}(x) = (x^3 - ax)^2 - Y^2$ has six distinct integer roots $\{\pm u, \pm v, \pm w\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+First, $v(a - v^2) = v(u^2 + uv) = uv(u + v) = uvw = Y$. Second, observe that
+\[
+u^2 - a = -v(u+v) = -vw, \qquad v^2 - a = -u(u+v) = -uw, \qquad w^2 - a = uv.
+\]
+Multiplying by $u, v, w$ respectively yields $u^3 - au = -Y$, $v^3 - av = -Y$, and $w^3 - aw = Y$. Since $x^3 - ax$ is an odd function of $x$, we obtain $(x^3 - ax)^2 = Y^2$ for all $x \in \{\pm u, \pm v, \pm w\}$. Because $0 < v < u < w$, all six roots are distinct.
+\end{proof}
+
+Note that $Y = v(a - v^2)$ allows synthesizing $Y^2$ from $a$ and the single smallest root $v$ without constructing $u$ or $w$.
+
+\section{Collision Elimination and Constant-DAG Synthesis}
+
+\subsection{Odd-Part Collision Criterion and MIS Selection}
+To scale a base set of $M$ Eisenstein fibers by powers of $S = 2$, we map $(a, Y_j^2) \mapsto (4^k a, 64^k Y_j^2)$ at step $k \ge 0$, which scales every root $r$ to $2^k r$.
+
+\begin{proposition}[Odd-Part Disjointness]
+Let $\mathrm{odd}(n) = n / 2^{\nu_2(n)}$ denote the odd part of a positive integer $n$. Let $\mathcal{F} = \{f_1, \dots, f_M\}$ be a collection of Eisenstein fibers with positive root triples $R(f_i) = \{u_i, v_i, w_i\}$. The scaled root sets $\{ \pm 2^k r : r \in R(f_i),\; k \ge 0 \}$ are pairwise disjoint across all $i \in \{1, \dots, M\}$ and all $k \ge 0$ if and only if the $3M$ odd parts $\{\mathrm{odd}(r) : r \in \bigcup_{i=1}^M R(f_i)\}$ are pairwise distinct.
+\end{proposition}
+
+\begin{proof}
+By unique decomposition of positive integers into a power of two and an odd part, there exist $k_1, k_2 \ge 0$ such that $2^{k_1} r_1 = 2^{k_2} r_2$ if and only if $\mathrm{odd}(r_1) = \mathrm{odd}(r_2)$. Since all base roots are positive, signed collisions cannot occur between positive and negative branches, and $0$ is never produced.
+\end{proof}
+
+Note that for a finite number of scaling steps $K$, pairwise distinct odd parts is a sufficient (rather than strictly necessary) invariant, since two roots sharing an odd part whose $2$-adic valuations differ by more than $K$ will not collide within $K$ steps. We enforce the stronger global invariant for algorithmic simplicity.
+
+Given all representations of an Eisenstein norm $a$, we first discard any fiber containing two roots with the same odd part, then form the undirected conflict graph $\mathcal{G}_a = (V, E)$ where each vertex $i \in V$ is a valid fiber and $(i, j) \in E$ iff $\mathrm{odd}(R(f_i)) \cap \mathrm{odd}(R(f_j)) \neq \emptyset$. We solve the unweighted Maximum Independent Set (MIS) problem on $\mathcal{G}_a$ via a bounded bitmask branch-and-bound solver (capped at $|V| \le 60$ and $25{,}000$ search nodes) to obtain a large collision-free subset for $S = 2$ scaling. On our headline witnesses ($G = 128$ and $G = 1024$), the search terminated in $12$ and $17$ nodes respectively, proving exact optimality on those conflict graphs.
+
+\subsection{Asymptotic Density of Fixed-Fiber Three-Gate Scaling Templates}
+\begin{remark}[Template-Specific $d/3$ Density Limit]
+Consider any degree-$d$ multi-fiber template that maintains a fixed number $M$ of collision-free fibers scaled by $S^k$ via: (i) $1$ gate to update each fiber constant $Y_j^2 \leftarrow S^d Y_j^2$, (ii) $1$ gate to form $F_{k,j}(x) = Q_k(x) - Y_{k,j}^2$, and (iii) $1$ gate to multiply $F_{k,j}(x)$ into the running product. Suppose constant initialization costs $C(M)$ gates and each step costs $3M + c_0$ gates (with per-step shared overhead $c_0 > 0$, e.g., $c_0 = 4$ for $d = 6$) while contributing $dM$ new distinct roots. Then for fixed $M$ as $G \to \infty$, the achieved density satisfies
+\[
+\lim_{G \to \infty} \frac{R_{\mathrm{found}}(G)}{G} = \frac{dM}{3M + c_0} < \frac{d}{3}.
+\]
+\end{remark}
+
+This bound applies strictly to this $3$-gate-per-fiber scaling architecture for fixed $M$ (yielding $< 2.00$ roots/gate for $d = 6$ and $< 1.333$ for $d = 4$); it is not a general upper bound on $z_{\max}(G)$ or on constructions where $M$ or $d$ grows with $G$. Observed log-log regression slopes $\beta > 1$ over $G \in [32, 1024]$ reflect finite-size amortization of the initial constant-synthesis overhead $C(M)$ rather than super-linear asymptotic growth.
+
+\subsection{Case Study: Complete 36-Gate Taxicab ($a = 1729$) Witness}
+On $a = 1729 = 7 \cdot 13 \cdot 19$, the four Eisenstein representations are $(37, 8, 45)$, $(32, 15, 47)$, $(25, 23, 48)$, and $(40, 3, 43)$, giving $Y_1 = 13{,}320$, $Y_2 = 22{,}560$, $Y_3 = 27{,}600$, and $Y_4 = 5{,}160$. Noting $\gcd(Y_1, Y_2, Y_3, Y_4) = 120 = 12 \cdot 10$, our evolutionary search compressed all four $Y_j^2$ and $a = 1729$ into $25$ constant gates (or $27$ gates when retaining $16$ and $64$ for scaling), followed by $11$ polynomial gates ($36$ gates total, $24$ exact integer roots, $0.6667$ roots/gate). Evaluating $Q(x) = x^2(x^2 - a)^2$ requires only $4$ gates from $x$ and $a$ (versus $5$ gates for $(x^3 - ax)^2$). Note that while all $24$ roots are distinct at scale $k = 0$, $\mathrm{odd}(8) = \mathrm{odd}(32) = 1$, so this 4-fiber set is a standalone base-scale witness rather than globally $S = 2$ collision-free. Table~\ref{tab:taxicab} gives the complete, independently checkable 36-gate sequence (also archived in \texttt{witnesses/witness\_taxicab\_1729.txt}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Complete 36-gate Taxicab ($a = 1729$) SLP witness ($r_0 = 1$, $r_1 = x$; $25$ constant gates + $11$ polynomial gates = $36$ gates; $24$ exact integer roots).}
+\label{tab:taxicab}
+\begin{tabular}{@{}llll|llll@{}}
+\toprule
+Reg & Operation & Value & Role & Reg & Operation & Value & Role \\
+\midrule
+$r_2$  & $r_0 + r_0$   & $2$           & spine & $r_{20}$ & $r_{19} \cdot r_{19}$ & $508{,}953{,}600$ & $Y_2^2$ \\
+$r_3$  & $r_2 \cdot r_2$ & $4$         & spine & $r_{21}$ & $r_{13} \cdot r_{14}$ & $27{,}600$        & $Y_3$ \\
+$r_4$  & $r_2 \cdot r_3$ & $8$         & spine & $r_{22}$ & $r_{21} \cdot r_{21}$ & $761{,}760{,}000$ & $Y_3^2$ \\
+$r_5$  & $r_4 + r_2$   & $10$          & spine & $r_{23}$ & $r_9 \cdot r_{14}$    & $5{,}160$         & $Y_4$ \\
+$r_6$  & $r_4 + r_3$   & $12$          & spine & $r_{24}$ & $r_{23} \cdot r_{23}$ & $26{,}625{,}600$  & $Y_4^2$ \\
+$r_7$  & $r_6 - r_0$   & $11$          & spine & $r_{25}$ & $r_6 \cdot r_{11}$    & $1{,}728$         & $12^3$ \\
+$r_8$  & $r_3 \cdot r_7$ & $44$        & spine & $r_{26}$ & $r_{25} + r_0$        & $1{,}729$         & $a$ \\
+$r_9$  & $r_8 - r_0$   & $43$          & $k_4$ & $r_{27}$ & $r_1 \cdot r_1$       & $x^2$             & poly \\
+$r_{10}$ & $r_9 - r_0$ & $42$          & spine & $r_{28}$ & $r_{27} - r_{26}$     & $x^2 - a$         & poly \\
+$r_{11}$ & $r_6 \cdot r_6$ & $144$     & spine & $r_{29}$ & $r_{28} \cdot r_{28}$ & $(x^2 - a)^2$     & poly \\
+$r_{12}$ & $r_{11} + r_8$ & $188$      & $k_2$ & $r_{30}$ & $r_{27} \cdot r_{29}$ & $Q(x)$            & poly \\
+$r_{13}$ & $r_{12} + r_{10}$ & $230$   & $k_3$ & $r_{31}$ & $r_{30} - r_{18}$     & $F_1(x)$          & fiber 1 \\
+$r_{14}$ & $r_6 \cdot r_5$ & $120$     & $\gcd$ & $r_{32}$ & $r_{30} - r_{20}$    & $F_2(x)$          & fiber 2 \\
+$r_{15}$ & $r_4 + r_0$ & $9$           & spine & $r_{33}$ & $r_{30} - r_{22}$     & $F_3(x)$          & fiber 3 \\
+$r_{16}$ & $r_{14} - r_{15}$ & $111$   & $k_1$ & $r_{34}$ & $r_{30} - r_{24}$     & $F_4(x)$          & fiber 4 \\
+$r_{17}$ & $r_{16} \cdot r_{14}$ & $13{,}320$ & $Y_1$ & $r_{35}$ & $r_{31} \cdot r_{32}$ & $F_1 F_2$  & prod \\
+$r_{18}$ & $r_{17} \cdot r_{17}$ & $177{,}422{,}400$ & $Y_1^2$ & $r_{36}$ & $r_{33} \cdot r_{34}$ & $F_3 F_4$ & prod \\
+$r_{19}$ & $r_{12} \cdot r_{14}$ & $22{,}560$ & $Y_2$ & $r_{37}$ & $r_{35} \cdot r_{36}$ & $f(x)$     & output \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shared Constant-DAG Synthesis}
+For general Eisenstein bases up to 7-prime products ($a \le 5.71 \times 10^9$), independent binary-chain synthesis wastes hundreds of gates. Our Wave~6 synthesizer maintains a register cache and resolves each target integer $v$ via a 6-tier fallback: (1--3) single-gate cached addition, subtraction, or multiplication/squaring; (4) factoring $v = q \cdot c$ using a cached divisor $c$ and recursively synthesizing $q$; (5) recursive balanced factorization $v = d \cdot (v/d)$ choosing the largest divisor $d \le \sqrt{v}$; (6) $\pm \delta$ offset ($\delta \le 8$) from a cached value, falling back to binary addition chains only if needed. Leftover slack gates scavenge cached squares $s^2$ as 2-gate factors $(x^2 - s^2)$ and root $0$ as a 1-gate factor $x$.
+
+\section{Exact Verification Methodology}
+
+During evolutionary search, candidate fitness was screened modulo six 31-bit primes ($\prod p_i > 2^{185}$). Because $|f(x)| \gg 2^{185}$ at $G = 1024$, modular evaluation is a probabilistic heuristic and \emph{not} a mathematical certificate.
+
+To certify every result reported in Section~\ref{sec:results}, we implemented a standalone exact verifier (\texttt{TauExactCertifier.java}) using arbitrary-precision \texttt{BigInteger} arithmetic:
+\begin{enumerate}
+    \item \textbf{Structural product-tree verification:} Every emitted SLP is restricted to a product tree (composed solely of \texttt{MUL} gates) over explicitly recorded monic factor registers of degree $1$, $2$, $4$, or $6$. The verifier traverses backwards from the final output register $r_{G+1}$ to verify that every internal node is a \texttt{MUL} gate and that the leaf set matches the recorded factor registers exactly. Because $\mathbb{Z}[x]$ is an integral domain and each factor is monic, $f(x) \not\equiv 0$ holds unconditionally.
+    \item \textbf{Exact lower-bound root certification:} The verifier asserts via exact set comparison that all claimed integer roots are pairwise distinct. For small witnesses ($G \le 32$ and the 36-gate Taxicab witness), it evaluates the entire SLP end-to-end in \texttt{BigInteger} at every claimed root $r$ and asserts $f(r) = 0$ in $\mathbb{Z}$. For large witnesses ($G \in \{48, \dots, 1024\}$), it evaluates all non-product registers in exact \texttt{BigInteger} arithmetic and asserts that at least one verified factor register satisfies $F_k(r) = 0$ in $\mathbb{Z}$, rigorously certifying $z(f) \ge R_{\mathrm{found}}(G)$.
+\end{enumerate}
+
+\section{Experimental Results}\label{sec:results}
+
+Tables~\ref{tab:grid} and~\ref{tab:summary} report exact-certified root counts $R_{\mathrm{found}}(G)$ across the complete 12-point uniform grid $G \in \{8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024\}$, together with the geometric mean density $\mathrm{geo} = \exp\bigl(\frac{1}{12}\sum_{G} \ln(R_{\mathrm{found}}(G)/G)\bigr)$, maximum density $\max r/G$, log-log OLS slope $\beta$ ($G \ge 32$), and the evolutionary search objective $\mathrm{Score} = \mathrm{geo} \cdot (1 + 0.20\max(0, \beta - 1))$. We note that $\mathrm{Score}$ is a search heuristic rather than a mathematical quality measure; rewarding $\beta > 1$ incentivizes higher-$M$ templates that pay off at $G = 1024$, though it can also reward higher upfront constant overhead at small $G$.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Exact-certified root counts $R_{\mathrm{found}}(G)$ across all 12 uniform-grid gate budgets, certified in \texttt{BigInteger} arithmetic by \texttt{TauExactCertifier.java}.}
+\label{tab:grid}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+Construction & $r_8$ & $r_{12}$ & $r_{16}$ & $r_{24}$ & $r_{32}$ & $r_{48}$ & $r_{64}$ & $r_{96}$ & $r_{128}$ & $r_{256}$ & $r_{512}$ & $r_{1024}$ \\
+\midrule
+Baseline ($x^2 - j^2$)     & 5 & 7 &  9 & 13 & 17 & 25 & 33 &  49 &  65 & 129 & 257 &   513 \\
+Wave 2 (Finite-Diff $d=2$) & 6 & 8 & 11 & 16 & 22 & 32 & 43 &  64 &  86 & 171 & 342 &   683 \\
+Wave 3/4 (Gaussian $d=4$)  & 6 & 8 & 11 & 16 & 22 & 32 & 24 &  49 &  85 & 177 & 449 &   833 \\
+\textbf{Wave 6 (Eisenstein $d=6$)} & \textbf{6} & \textbf{8} & \textbf{11} & \textbf{16} & \textbf{22} & \textbf{39} & \textbf{56} & \textbf{103} & \textbf{155} & \textbf{360} & \textbf{788} & \textbf{1,669} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary metrics over the 12-point uniform grid ($G \in \{8, \dots, 1024\}$).}
+\label{tab:summary}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Construction & Score & $\mathrm{geo}_{r/G}$ & $\max r/G$ & $\beta$ ($G \ge 32$) \\
+\midrule
+Baseline ($x^2 - j^2$)     & 0.5326 & 0.5326 & 0.6250 & 0.9846 \\
+Wave 2 (Finite-Diff $d=2$) & 0.6778 & 0.6778 & 0.7500 & 0.9952 \\
+Wave 3/4 (Gaussian $d=4$)  & 0.6747 & 0.6580 & 0.8770 & 1.1272 \\
+\textbf{Wave 6 (Eisenstein $d=6$)} & \textbf{0.9940} & \textbf{0.9460} & \textbf{1.6299} & \textbf{1.2540} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:witnesses} lists the four standalone machine-readable witness files exported and certified by \texttt{TauExactCertifier.java}, together with their concrete norm, fiber, scaling, and MIS parameters.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Exact-certified standalone SLP witnesses archived in the repository.}
+\label{tab:witnesses}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Witness File & Gates & Roots & $r/G$ & Parameters ($a, M, K, C(M)$, MIS nodes) \\
+\midrule
+\texttt{witness\_G8.txt}           &     8 &     6 & 0.7500 & Finite-diff $Q(x)=x(x-1)$, $k \in \{0,1,2\}$ \\
+\texttt{witness\_taxicab\_1729.txt} &    36 &    24 & 0.6667 & $a=1729$, $M=4$, $K=1$, $C(M)=25$ (base scale) \\
+\texttt{witness\_G128.txt}         &   128 &   155 & 1.2109 & $a=12103$, $M=5$, $K=5$, $C(M)=35$, $12$ nodes \\
+\texttt{witness\_G1024.txt}        & 1,024 & 1,669 & 1.6299 & $a=105469$, $M=8$, $K=34$ (+6 part.), $C(M)=59$, $17$ nodes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evolutionary Methodology, Reproducibility, and AI Disclosure}
+
+\subsection{Search Progression and Failure Modes}
+We ran six evolutionary waves using \texttt{OpenEvolve} v0.4.1 (Python 3.15, 3 MAP-Elites islands, seed 42) backed by Google AI Studio endpoints (\texttt{gemini-3.8-flash} and \texttt{gemini-4-hydrogen}). A key practical failure mode was \emph{MAP-Elites local-optimum trapping}: once Wave~4 reached strong $d=4$ Gaussian solutions, selection pressure discarded unoptimized higher-degree mutations until a clean-slate seed reset in Wave~5 enabled the jump to $\mathbb{Z}[\omega]$. Despite explicit prompting for degree-8 and degree-12 multi-fiber compositions in Wave~6, evolution remained within $d=6$, likely because the upfront constant-synthesis overhead $C(M)$ for higher-degree norms outweighs their asymptotic gain at $G \le 1024$.
+
+\subsection{Reproducibility and AI Usage Disclosure}
+All source code, OpenEvolve YAML configurations, and machine-readable witnesses are publicly archived at \url{https://github.com/bjguillot/tau-roots}. Exact verification was executed under OpenJDK \texttt{27.0.1.1} (Homebrew, 64-bit Server VM) via:
+\begin{verbatim}
+javac src/TauExactCertifier.java && java -Xmx2g -cp src TauExactCertifier
+\end{verbatim}
+In accordance with AI-assisted research transparency standards: candidate Java generators were iteratively mutated by LLMs (\texttt{gemini-3.8-flash} and \texttt{gemini-4-hydrogen} via \texttt{OpenEvolve} v0.4.1) in December 2026. The human author designed the problem formulation, gate model, verification harnesses, and clean-slate resets, diagnosed evolutionary failure modes, and manually checked all mathematical proofs; all reported root counts and gate counts are mechanically certified by \texttt{TauExactCertifier.java} without relying on LLM output.
+
+\begin{thebibliography}{9}
+
+\bibitem{ShubSmale1995}
+M.~Shub and S.~Smale.
+\newblock On the intractability of Hilbert's Nullstellensatz and an algebraic version of ``$\mathrm{NP} \neq \mathrm{P}$?''.
+\newblock \emph{Duke Mathematical Journal}, 81(1):47--54, 1995.
+
+\bibitem{Knuth1997}
+D.~E. Knuth.
+\newblock \emph{The Art of Computer Programming, Volume 2: Seminumerical Algorithms}.
+\newblock Addison-Wesley, 3rd edition, 1997.
+
+\bibitem{Burgisser2000}
+P.~B\"urgisser.
+\newblock \emph{Completeness and Reduction in Algebraic Complexity Theory}.
+\newblock Springer, 2000.
+
+\bibitem{Koiran2011}
+P.~Koiran.
+\newblock Shallow circuits with high-powered inputs.
+\newblock In \emph{Proceedings of Innovations in Computer Science (ICS)}, pages 309--320, 2011.
+
+\bibitem{AlphaEvolve2025}
+A.~Novikov et~al.
+\newblock AlphaEvolve: A coding agent for scientific and algorithmic discovery.
+\newblock Google DeepMind Technical Report, 2025.
+
+\bibitem{Burgisser2026}
+P.~B\"urgisser.
+\newblock Intractability of Hilbert's Nullstellensatz implies algebraic hardness of permanent.
+\newblock \emph{arXiv preprint arXiv:2606.25121}, June 2026.
+
+\bibitem{BottomTau2026}
+E.~Santib\'a\~nez-Leal.
+\newblock The bottom of the Shub--Smale $\tau$-conjecture: an exact census of integer roots for constant-free straight-line programs of length at most eight.
+\newblock Zenodo record \texttt{22035884}, August 2026.
+
+\end{thebibliography}
+
+\end{document}

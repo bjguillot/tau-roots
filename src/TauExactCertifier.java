@@ -11,7 +11,7 @@ import java.util.*;
  *   2. Structural proof of non-zeroness in Z[x] (product of monic factors).
  *   3. Exports complete ordered gate lists for:
  *        - witness_G8.txt           (6 roots in 8 gates, finite-difference quadratic)
- *        - witness_taxicab_1729.txt (27-gate constant DAG + 10 polynomial gates = 37 gates, 24 roots)
+ *        - witness_taxicab_1729.txt (25-gate constant DAG + 11 polynomial gates = 36 gates, 24 roots)
  *        - witness_G128.txt         (Wave 6 Eisenstein witness at G = 128)
  *        - witness_G1024.txt        (Wave 6 Eisenstein witness at G = 1024)
  *   4. Uniform-grid re-benchmark across G in {8,12,16,24,32,48,64,96,128,256,512,1024}
@@ -41,12 +41,18 @@ public final class TauExactCertifier {
         final int outReg;
         final List<Integer> factorRegs;   // Monic factor registers whose product is outReg
         final long[] claimedRoots;        // Distinct integer roots claimed by construction
+        final String meta;                // Optional construction metadata (a, M, K, C(M), MIS status)
 
         Slp(List<Gate> gates, int outReg, List<Integer> factorRegs, long[] claimedRoots) {
+            this(gates, outReg, factorRegs, claimedRoots, "");
+        }
+
+        Slp(List<Gate> gates, int outReg, List<Integer> factorRegs, long[] claimedRoots, String meta) {
             this.gates = gates;
             this.outReg = outReg;
             this.factorRegs = factorRegs;
             this.claimedRoots = claimedRoots;
+            this.meta = meta;
         }
 
         int gateCount() { return gates.size(); }
@@ -159,11 +165,15 @@ public final class TauExactCertifier {
         }
 
         Slp build(int outReg, Set<Long> roots) {
+            return build(outReg, roots, "");
+        }
+
+        Slp build(int outReg, Set<Long> roots, String meta) {
             long[] arr = new long[roots.size()];
             int idx = 0;
             for (long r : roots) arr[idx++] = r;
             Arrays.sort(arr);
-            return new Slp(gates, outReg, factorRegs, arr);
+            return new Slp(gates, outReg, factorRegs, arr, meta);
         }
     }
 
@@ -198,6 +208,7 @@ public final class TauExactCertifier {
             pw.println("# Verification Method: " + (fullEndToEnd
                     ? "Exact end-to-end BigInteger SLP evaluation (f(x) == 0 in Z)"
                     : "Structural product-tree proof + exact BigInteger factor evaluation (F_k(x) == 0 in Z)"));
+            if (slp.meta != null && !slp.meta.isEmpty()) pw.println("# Parameters: " + slp.meta);
             pw.println("# Convention: r0 = 1, r1 = x; gates r2..r" + (slp.gateCount() + 1) + " use {ADD, SUB, MUL}");
             pw.println();
             pw.println("[GATES]");
@@ -214,8 +225,9 @@ public final class TauExactCertifier {
             }
             pw.println();
         }
-        System.out.printf("EXPORTED %-28s | gates=%4d | exact_roots=%4d | r/G=%.4f%n",
-                filename, slp.gateCount(), verified, (double) verified / slp.gateCount());
+        System.out.printf("EXPORTED %-28s | gates=%4d | exact_roots=%4d | r/G=%.4f%s%n",
+                filename, slp.gateCount(), verified, (double) verified / slp.gateCount(),
+                (slp.meta != null && !slp.meta.isEmpty()) ? (" | " + slp.meta) : "");
     }
 
     // =========================================================================
@@ -374,61 +386,60 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Construction 4: Complete 27-Gate Taxicab Constant DAG + 10 Poly Gates (37 gates, 24 roots)
+    // Construction 4: Complete 25-Gate Taxicab Constant DAG + 11 Poly Gates (36 gates, 24 roots)
+    // (Drops both unused scaling constants 16 and 64; 27-gate scaling-ready DAG also noted in paper)
     // =========================================================================
     static Slp buildTaxicab1729Complete() {
         Builder b = new Builder();
         int x = Builder.X, one = Builder.ONE;
 
-        // --- 27-gate constant DAG ---
-        int two = b.add(one, one);           // 1
-        int four = b.sq(two);                // 2
-        int eight = b.mul(two, four);        // 3
-        int ten = b.add(eight, two);         // 4
-        int twelve = b.add(eight, four);     // 5
-        int sixteen = b.sq(four);            // 6
-        int eleven = b.sub(twelve, one);     // 7
-        int c44 = b.mul(four, eleven);       // 8
-        int k4 = b.sub(c44, one);            // 9  (43)
-        int c42 = b.sub(k4, one);            // 10 (42)
-        int c144 = b.sq(twelve);             // 11
-        int k2 = b.add(c144, c44);           // 12 (188)
-        int k3 = b.add(k2, c42);             // 13 (230)
-        int c120 = b.mul(twelve, ten);       // 14
-        int nine = b.add(eight, one);        // 15
-        int k1 = b.sub(c120, nine);          // 16 (111)
-        int v1 = b.mul(k1, c120);            // 17 (13320)
-        int v1_sq = b.sq(v1);                // 18 (177422400)
-        int v2 = b.mul(k2, c120);            // 19 (22560)
-        int v2_sq = b.sq(v2);                // 20 (508953600)
-        int v3 = b.mul(k3, c120);            // 21 (27600)
-        int v3_sq = b.sq(v3);                // 22 (761760000)
-        int v4 = b.mul(k4, c120);            // 23 (5160)
-        int v4_sq = b.sq(v4);                // 24 (26625600)
-        int c1728 = b.mul(twelve, c144);     // 25
-        int a = b.add(c1728, one);           // 26 (1729)
-        int sixtyFour = b.mul(four, sixteen);// 27 (64, for scaling)
-        if (b.gateCount() != 27 || sixtyFour < 0) throw new IllegalStateException("Expected 27 constant gates");
+        // --- 25-gate constant DAG (no unused scaling registers 16 or 64) ---
+        int two = b.add(one, one);           // 1  (r2  = 2)
+        int four = b.sq(two);                // 2  (r3  = 4)
+        int eight = b.mul(two, four);        // 3  (r4  = 8)
+        int ten = b.add(eight, two);         // 4  (r5  = 10)
+        int twelve = b.add(eight, four);     // 5  (r6  = 12)
+        int eleven = b.sub(twelve, one);     // 6  (r7  = 11)
+        int c44 = b.mul(four, eleven);       // 7  (r8  = 44)
+        int k4 = b.sub(c44, one);            // 8  (r9  = 43)
+        int c42 = b.sub(k4, one);            // 9  (r10 = 42)
+        int c144 = b.sq(twelve);             // 10 (r11 = 144)
+        int k2 = b.add(c144, c44);           // 11 (r12 = 188)
+        int k3 = b.add(k2, c42);             // 12 (r13 = 230)
+        int c120 = b.mul(twelve, ten);       // 13 (r14 = 120)
+        int nine = b.add(eight, one);        // 14 (r15 = 9)
+        int k1 = b.sub(c120, nine);          // 15 (r16 = 111)
+        int v1 = b.mul(k1, c120);            // 16 (r17 = 13320)
+        int v1_sq = b.sq(v1);                // 17 (r18 = 177422400)
+        int v2 = b.mul(k2, c120);            // 18 (r19 = 22560)
+        int v2_sq = b.sq(v2);                // 19 (r20 = 508953600)
+        int v3 = b.mul(k3, c120);            // 20 (r21 = 27600)
+        int v3_sq = b.sq(v3);                // 21 (r22 = 761760000)
+        int v4 = b.mul(k4, c120);            // 22 (r23 = 5160)
+        int v4_sq = b.sq(v4);                // 23 (r24 = 26625600)
+        int c1728 = b.mul(twelve, c144);     // 24 (r25 = 1728)
+        int a = b.add(c1728, one);           // 25 (r26 = 1729)
+        if (b.gateCount() != 25) throw new IllegalStateException("Expected 25 constant gates");
 
         // --- 11 polynomial gates (x^2, Q=(x^3-ax)^2, 4 subtractions, 3 multiplications) ---
-        int x2 = b.sq(x);                    // 28
-        int t1 = b.sub(x2, a);               // 29
-        int q1 = b.sq(t1);                   // 30
-        int Q = b.mul(x2, q1);               // 31: Q(x) = x^2*(x^2 - 1729)^2 = (x^3 - 1729x)^2
+        int x2 = b.sq(x);                    // 26 (r27 = x^2)
+        int t1 = b.sub(x2, a);               // 27 (r28 = x^2 - 1729)
+        int q1 = b.sq(t1);                   // 28 (r29 = (x^2 - 1729)^2)
+        int Q = b.mul(x2, q1);               // 29 (r30 = x^2*(x^2 - 1729)^2)
 
-        int f1 = b.sub(Q, v1_sq);            // 32
-        int f2 = b.sub(Q, v2_sq);            // 33
-        int f3 = b.sub(Q, v3_sq);            // 34
-        int f4 = b.sub(Q, v4_sq);            // 35
+        int f1 = b.sub(Q, v1_sq);            // 30 (r31 = Q - Y1^2)
+        int f2 = b.sub(Q, v2_sq);            // 31 (r32 = Q - Y2^2)
+        int f3 = b.sub(Q, v3_sq);            // 32 (r33 = Q - Y3^2)
+        int f4 = b.sub(Q, v4_sq);            // 33 (r34 = Q - Y4^2)
         b.factorRegs.add(f1); b.factorRegs.add(f2); b.factorRegs.add(f3); b.factorRegs.add(f4);
-        int m1 = b.mul(f1, f2);              // 36
-        int m2 = b.mul(f3, f4);              // 37
-        int prod = b.mul(m1, m2);            // 38
+        int m1 = b.mul(f1, f2);              // 34 (r35 = f1 * f2)
+        int m2 = b.mul(f3, f4);              // 35 (r36 = f3 * f4)
+        int prod = b.mul(m1, m2);            // 36 (r37 = f1*f2*f3*f4)
 
         Set<Long> roots = new HashSet<>();
         long[] base = {3, 8, 15, 23, 25, 32, 37, 40, 43, 45, 47, 48};
         for (long r : base) { roots.add(r); roots.add(-r); }
-        return b.build(prod, roots);
+        return b.build(prod, roots, "a=1729, M=4, K=1, C(M)=25");
     }
 
     // =========================================================================
@@ -644,6 +655,9 @@ public final class TauExactCertifier {
 
         int regS2 = four;
         int regS6 = (c64 >= 0) ? c64 : getOrCreate(64L, cache, b);
+        int initGates = b.gateCount();
+        int fullSteps = 0;
+        int partialFibs = 0;
         long maxBaseRoot = 0;
         for (Fiber f : fibers) for (long r : f.roots) if (r > maxBaseRoot) maxBaseRoot = r;
 
@@ -659,6 +673,7 @@ public final class TauExactCertifier {
                 if (!first && remaining >= 7) {
                     int kFib = Math.min(M, (remaining - 4) / 3);
                     if (kFib > 0) {
+                        partialFibs = kFib;
                         regA = b.mul(regA, regS2);
                         int Q = b.sq(b.mul(x, b.sub(x2, regA)));
                         for (int j = 0; j < kFib; j++) {
@@ -683,6 +698,7 @@ public final class TauExactCertifier {
                     seen.add(br * scale); seen.add(-br * scale);
                 }
             }
+            fullSteps++;
             first = false;
             scale *= S;
         }
@@ -702,7 +718,9 @@ public final class TauExactCertifier {
             prod = b.mulFactor(prod, x);
             seen.add(0L);
         }
-        return b.build(prod, seen);
+        String meta = String.format("a=%d, M=%d, K=%d (+%d partial), C(M)=%d, misNodes=%d",
+                a, M, fullSteps, partialFibs, initGates, misStepCount);
+        return b.build(prod, seen, meta);
     }
 
     // =========================================================================
@@ -739,20 +757,23 @@ public final class TauExactCertifier {
         double beta = num / den;
         double combined = geoRatio * (1.0 + 0.20 * Math.max(0.0, beta - 1.0));
 
-        System.out.printf("| %-24s | %.4f | %3d | %4d | %4d | %4d | %4d | %.4f | %.4f |%n",
-                name, combined, rMap.get(32), rMap.get(128), rMap.get(256), rMap.get(512), rMap.get(1024), maxRatio, beta);
+        System.out.printf("| %-24s | %.4f | %.4f | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %3d | %3d | %3d | %3d | %4d | %.4f | %.4f |%n",
+                name, combined, geoRatio,
+                rMap.get(8), rMap.get(12), rMap.get(16), rMap.get(24), rMap.get(32), rMap.get(48),
+                rMap.get(64), rMap.get(96), rMap.get(128), rMap.get(256), rMap.get(512), rMap.get(1024),
+                maxRatio, beta);
     }
 
     public static void main(String[] args) throws Exception {
         System.out.println("=== 1. EXPORTING EXACT-CERTIFIED WITNESSES ===");
         exportWitness("witness_G8.txt", "Finite-Difference Quadratic Witness (G=8)", buildFiniteDiff(8), true);
-        exportWitness("witness_taxicab_1729.txt", "Taxicab a=1729 Complete 4-Fiber SLP (27 constant + 11 poly = 38 gates)", buildTaxicab1729Complete(), true);
+        exportWitness("witness_taxicab_1729.txt", "Taxicab a=1729 Complete 4-Fiber SLP (25 constant + 11 poly = 36 gates)", buildTaxicab1729Complete(), true);
         exportWitness("witness_G128.txt", "Wave 6 Eisenstein Witness (G=128)", buildWave6Eisenstein(128), false);
         exportWitness("witness_G1024.txt", "Wave 6 Eisenstein Witness (G=1024)", buildWave6Eisenstein(1024), false);
 
         System.out.println("\n=== 2. UNIFORM-GRID EXACT-CERTIFIED BENCHMARK (G = 8 .. 1024) ===");
-        System.out.println("| Construction             | Score  | r32 | r128 | r256 | r512 | r1024| max r/G| beta   |");
-        System.out.println("|--------------------------|-------:|----:|-----:|-----:|-----:|-----:|-------:|-------:|");
+        System.out.println("| Construction             | Score  | geo    | r8 |r12 |r16 |r24 |r32 |r48 |r64 | r96 |r128 |r256 |r512 |r1024 | max r/G| beta   |");
+        System.out.println("|--------------------------|-------:|-------:|---:|---:|---:|---:|---:|---:|---:|----:|----:|----:|----:|-----:|-------:|-------:|");
         runUniformBenchmark("Baseline (x^2 - j^2)", TauExactCertifier::buildBaseline);
         runUniformBenchmark("Wave 2 (Finite-Diff)", TauExactCertifier::buildFiniteDiff);
         runUniformBenchmark("Wave 3/4 (Gaussian d=4)", TauExactCertifier::buildGaussianD4);
