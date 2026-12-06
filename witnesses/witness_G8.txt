@@ -1,6 +1,7 @@
 # Finite-Difference Quadratic Witness (G=8)
 # Gates: 8 | Output Register: r9 | Exact Certified Roots z(f) = deg(f) = 6 | Density: 0.7500 roots/gate
-# Verification Method: Structural MUL-tree check + exact BigInteger[] symbolic leaf expansion + exact root evaluation + end-to-end BigInteger SLP evaluation
+# Verification Method: Syntax check + strict MUL-tree check + exact BigInteger[] symbolic leaf expansion from (r0=1, r1=x) + exact root evaluation + end-to-end BigInteger SLP evaluation
+# Parameters: Finite-Difference d=2, k=2
 # Convention: r0 = 1, r1 = x; gates r2..r9 use {ADD, SUB, MUL}
 
 [GATES]
@@ -12,6 +13,9 @@ r6 = r4 * r5
 r7 = r2 + r2
 r8 = r5 - r7
 r9 = r6 * r8
+
+[LEAF_FACTORS] (3 factors)
+r4, r5, r8
 
 [EXACT_VERIFIED_ROOTS] (6 distinct integers)
 -2, -1, 0, 1, 2, 3

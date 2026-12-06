@@ -1,7 +1,7 @@
-# Wave 6 Monic Eisenstein Witness (G=128)
+# Monic Eisenstein d=6 Witness (G=128)
 # Gates: 128 | Output Register: r129 | Exact Certified Roots z(f) = deg(f) = 155 | Density: 1.2109 roots/gate
-# Verification Method: Structural MUL-tree check + exact BigInteger[] symbolic leaf expansion + exact root evaluation
-# Parameters: a=12103, M=5, K=5 (+0 partial), C(M)=35, misNodes=12
+# Verification Method: Syntax check + strict MUL-tree check + exact BigInteger[] symbolic leaf expansion from (r0=1, r1=x) + exact root evaluation
+# Parameters: a=12103, M=5, K=5 (+0 partial), C_init=35 (incl x^2), slack=5g/+5r, misNodes=12
 # Convention: r0 = 1, r1 = x; gates r2..r129 use {ADD, SUB, MUL}
 
 [GATES]
@@ -130,12 +130,16 @@ r123 = r114 - r111
 r124 = r122 * r123
 r125 = r2 - r0
 r126 = r124 * r125
-r127 = r2 - r21
+r127 = r2 - r16
 r128 = r126 * r127
 r129 = r128 * r1
 
+[LEAF_FACTORS] (28 factors)
+r40, r41, r43, r45, r47, r58, r60, r62, r64, r66, r77, r79, r81, r83, r85, r96
+r98, r100, r102, r104, r115, r117, r119, r121, r123, r125, r127, r1
+
 [EXACT_VERIFIED_ROOTS] (155 distinct integers)
--244902, -2032, -1968, -1936, -1904, -1776, -1744, -1568, -1504, -1424, -1056, -1016
+-24198, -2032, -1968, -1936, -1904, -1776, -1744, -1568, -1504, -1424, -1056, -1016
 -984, -976, -968, -952, -888, -872, -784, -752, -712, -544, -528, -508
 -492, -488, -484, -476, -444, -436, -432, -392, -376, -356, -336, -272
 -264, -254, -246, -244, -242, -238, -222, -218, -216, -196, -188, -178
@@ -147,4 +151,4 @@ r129 = r128 * r1
 188, 196, 216, 218, 222, 238, 242, 244, 246, 254, 264, 272
 336, 356, 376, 392, 432, 436, 444, 476, 484, 488, 492, 508
 528, 544, 712, 752, 784, 872, 888, 952, 968, 976, 984, 1016
-1056, 1424, 1504, 1568, 1744, 1776, 1904, 1936, 1968, 2032, 244902
+1056, 1424, 1504, 1568, 1744, 1776, 1904, 1936, 1968, 2032, 24198

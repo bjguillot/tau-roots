@@ -1,7 +1,7 @@
-# Wave 6 Monic Eisenstein Witness (G=1024)
+# Monic Eisenstein d=6 Witness (G=1024)
 # Gates: 1024 | Output Register: r1025 | Exact Certified Roots z(f) = deg(f) = 1669 | Density: 1.6299 roots/gate
-# Verification Method: Structural MUL-tree check + exact BigInteger[] symbolic leaf expansion + exact root evaluation
-# Parameters: a=105469, M=8, K=34 (+6 partial), C(M)=59, misNodes=17
+# Verification Method: Syntax check + strict MUL-tree check + exact BigInteger[] symbolic leaf expansion from (r0=1, r1=x) + exact root evaluation
+# Parameters: a=105469, M=8, K=34 (+6 partial), C_init=59 (incl x^2), slack=1g/+1r, misNodes=17
 # Convention: r0 = 1, r1 = x; gates r2..r1025 use {ADD, SUB, MUL}
 
 [GATES]
@@ -14,7 +14,7 @@ r7 = r0 + r3
 r8 = r5 - r7
 r9 = r5 + r7
 r10 = r8 * r9
-r11 = r7 + r4
+r11 = r4 + r7
 r12 = r6 - r7
 r13 = r11 * r12
 r14 = r10 * r13
@@ -34,7 +34,7 @@ r27 = r26 * r26
 r28 = r14 - r27
 r29 = r26 * r28
 r30 = r29 * r29
-r31 = r26 - r7
+r31 = r12 - r20
 r32 = r3 * r31
 r33 = r32 * r32
 r34 = r14 - r33
@@ -47,13 +47,13 @@ r40 = r14 - r39
 r41 = r38 * r40
 r42 = r41 * r41
 r43 = r0 + r4
-r44 = r8 + r5
+r44 = r5 + r8
 r45 = r43 * r44
 r46 = r45 * r45
 r47 = r14 - r46
 r48 = r45 * r47
 r49 = r48 * r48
-r50 = r32 + r26
+r50 = r26 + r32
 r51 = r50 * r50
 r52 = r14 - r51
 r53 = r50 * r52
@@ -1029,6 +1029,26 @@ r1022 = r981 * r6
 r1023 = r1006 - r1022
 r1024 = r1021 * r1023
 r1025 = r1024 * r1
+
+[LEAF_FACTORS] (279 factors)
+r64, r65, r67, r69, r71, r73, r75, r77, r91, r93, r95, r97, r99, r101, r103, r105
+r119, r121, r123, r125, r127, r129, r131, r133, r147, r149, r151, r153, r155, r157, r159, r161
+r175, r177, r179, r181, r183, r185, r187, r189, r203, r205, r207, r209, r211, r213, r215, r217
+r231, r233, r235, r237, r239, r241, r243, r245, r259, r261, r263, r265, r267, r269, r271, r273
+r287, r289, r291, r293, r295, r297, r299, r301, r315, r317, r319, r321, r323, r325, r327, r329
+r343, r345, r347, r349, r351, r353, r355, r357, r371, r373, r375, r377, r379, r381, r383, r385
+r399, r401, r403, r405, r407, r409, r411, r413, r427, r429, r431, r433, r435, r437, r439, r441
+r455, r457, r459, r461, r463, r465, r467, r469, r483, r485, r487, r489, r491, r493, r495, r497
+r511, r513, r515, r517, r519, r521, r523, r525, r539, r541, r543, r545, r547, r549, r551, r553
+r567, r569, r571, r573, r575, r577, r579, r581, r595, r597, r599, r601, r603, r605, r607, r609
+r623, r625, r627, r629, r631, r633, r635, r637, r651, r653, r655, r657, r659, r661, r663, r665
+r679, r681, r683, r685, r687, r689, r691, r693, r707, r709, r711, r713, r715, r717, r719, r721
+r735, r737, r739, r741, r743, r745, r747, r749, r763, r765, r767, r769, r771, r773, r775, r777
+r791, r793, r795, r797, r799, r801, r803, r805, r819, r821, r823, r825, r827, r829, r831, r833
+r847, r849, r851, r853, r855, r857, r859, r861, r875, r877, r879, r881, r883, r885, r887, r889
+r903, r905, r907, r909, r911, r913, r915, r917, r931, r933, r935, r937, r939, r941, r943, r945
+r959, r961, r963, r965, r967, r969, r971, r973, r987, r989, r991, r993, r995, r997, r999, r1001
+r1008, r1011, r1014, r1017, r1020, r1023, r1
 
 [EXACT_VERIFIED_ROOTS] (1669 distinct integers)
 -6390911336448, -6270652252160, -6236292513792, -5978594476032, -5841155522560, -5703716569088, -5446018531328, -5274219839488, -5068061409280, -4518305595392, -4415226380288, -3899830304768

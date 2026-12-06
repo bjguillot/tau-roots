@@ -1,7 +1,7 @@
-# Dual x-Scaling Eisenstein Witness (G=1024)
+# Dual x-Scaling Eisenstein d=6 Witness (G=1024)
 # Gates: 1024 | Output Register: r1025 | Exact Certified Roots z(f) = deg(f) = 2250 | Density: 2.1973 roots/gate
-# Verification Method: Structural MUL-tree check + exact BigInteger[] symbolic leaf expansion + exact root evaluation
-# Parameters: a=53599, M=8, K=46 (+7 partial), C(M)=88, misNodes=17
+# Verification Method: Syntax check + strict MUL-tree check + exact BigInteger[] symbolic leaf expansion from (r0=1, r1=x) + exact root evaluation
+# Parameters: a=53599, M=8, E=46, K=46 (+7 partial), C_init=88 (incl x^2), slack=0g/+0r, misNodes=17
 # Convention: r0 = 1, r1 = x; gates r2..r1025 use {ADD, SUB, MUL}
 
 [GATES]
@@ -1029,6 +1029,32 @@ r1022 = r1011 - r87
 r1023 = r1021 * r1022
 r1024 = r1011 - r88
 r1025 = r1023 * r1024
+
+[LEAF_FACTORS] (375 factors)
+r93, r94, r96, r98, r100, r102, r104, r106, r112, r114, r116, r118, r120, r122, r124, r126
+r132, r134, r136, r138, r140, r142, r144, r146, r152, r154, r156, r158, r160, r162, r164, r166
+r172, r174, r176, r178, r180, r182, r184, r186, r192, r194, r196, r198, r200, r202, r204, r206
+r212, r214, r216, r218, r220, r222, r224, r226, r232, r234, r236, r238, r240, r242, r244, r246
+r252, r254, r256, r258, r260, r262, r264, r266, r272, r274, r276, r278, r280, r282, r284, r286
+r292, r294, r296, r298, r300, r302, r304, r306, r312, r314, r316, r318, r320, r322, r324, r326
+r332, r334, r336, r338, r340, r342, r344, r346, r352, r354, r356, r358, r360, r362, r364, r366
+r372, r374, r376, r378, r380, r382, r384, r386, r392, r394, r396, r398, r400, r402, r404, r406
+r412, r414, r416, r418, r420, r422, r424, r426, r432, r434, r436, r438, r440, r442, r444, r446
+r452, r454, r456, r458, r460, r462, r464, r466, r472, r474, r476, r478, r480, r482, r484, r486
+r492, r494, r496, r498, r500, r502, r504, r506, r512, r514, r516, r518, r520, r522, r524, r526
+r532, r534, r536, r538, r540, r542, r544, r546, r552, r554, r556, r558, r560, r562, r564, r566
+r572, r574, r576, r578, r580, r582, r584, r586, r592, r594, r596, r598, r600, r602, r604, r606
+r612, r614, r616, r618, r620, r622, r624, r626, r632, r634, r636, r638, r640, r642, r644, r646
+r652, r654, r656, r658, r660, r662, r664, r666, r672, r674, r676, r678, r680, r682, r684, r686
+r692, r694, r696, r698, r700, r702, r704, r706, r712, r714, r716, r718, r720, r722, r724, r726
+r732, r734, r736, r738, r740, r742, r744, r746, r752, r754, r756, r758, r760, r762, r764, r766
+r772, r774, r776, r778, r780, r782, r784, r786, r792, r794, r796, r798, r800, r802, r804, r806
+r812, r814, r816, r818, r820, r822, r824, r826, r832, r834, r836, r838, r840, r842, r844, r846
+r852, r854, r856, r858, r860, r862, r864, r866, r872, r874, r876, r878, r880, r882, r884, r886
+r892, r894, r896, r898, r900, r902, r904, r906, r912, r914, r916, r918, r920, r922, r924, r926
+r932, r934, r936, r938, r940, r942, r944, r946, r952, r954, r956, r958, r960, r962, r964, r966
+r972, r974, r976, r978, r980, r982, r984, r986, r992, r994, r996, r998, r1000, r1002, r1004, r1006
+r1012, r1014, r1016, r1018, r1020, r1022, r1024
 
 [EXACT_VERIFIED_ROOTS] (2250 distinct integers)
 -18788454695436288, -18647717207080960, -18506979718725632, -18436610974547968, -17944029765304320, -17592186044416000, -17099604835172352, -16395917393395712, -16184811160862720, -15340386230730752, -14566330044776448, -13862642602999808
