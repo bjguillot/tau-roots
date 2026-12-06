@@ -3,30 +3,30 @@ import java.math.BigInteger;
 import java.util.*;
 
 /**
- * TauExactCertifier — Deterministic Exact-Integer Verifier, Witness Exporter,
- * and Uniform-Grid Re-Benchmark for Shub-Smale Constant-Free Ring SLPs.
+ * TauExactCertifier — Deterministic Exact-Integer & Symbolic-Leaf Verifier,
+ * Witness Exporter, and 12-Point Benchmark for Constant-Free Ring SLPs.
  *
- * Addresses all Priority 1-3 referee requirements:
- *   1. Exact BigInteger verification of every claimed root (no modular sampling).
- *   2. Structural proof of non-zeroness in Z[x] (product of monic factors).
- *   3. Exports complete ordered gate lists for:
- *        - witness_G8.txt           (6 roots in 8 gates, finite-difference quadratic)
- *        - witness_taxicab_1729.txt (25-gate constant DAG + 11 polynomial gates = 36 gates, 24 roots)
- *        - witness_G128.txt         (Wave 6 Eisenstein witness at G = 128)
- *        - witness_G1024.txt        (Wave 6 Eisenstein witness at G = 1024)
- *   4. Uniform-grid re-benchmark across G in {8,12,16,24,32,48,64,96,128,256,512,1024}
- *      for Baseline, Wave 1, Wave 2, Wave 3/4 (Gaussian d=4), and Wave 6 (Eisenstein d=6).
+ * Certification Theorem:
+ *   1. Structural product-tree check: verifies outReg is a MUL-only tree whose leaves
+ *      are exactly factorRegs.
+ *   2. Exact symbolic leaf expansion: expands every non-product register in Z[x] as
+ *      exact BigInteger[] coefficients, proving every leaf F_k(x) has deg(F_k) >= 1
+ *      and leading coefficient != 0 (hence f(x) != 0 in Z[x] with deg(f) = sum deg(F_k)).
+ *   3. Exact integer root evaluation: verifies every r in claimedRoots is distinct and
+ *      satisfies F_k(r) = 0 in Z for at least one leaf F_k.
+ *   4. Exact equality: asserts sum deg(F_k) == |claimedRoots|, which by the Fundamental
+ *      Theorem of Algebra proves z(f) = |claimedRoots| (exact equality, no uncounted roots).
  *
  * Compile & run:
- *   javac TauExactCertifier.java
- *   java -Xmx2g TauExactCertifier
+ *   javac src/TauExactCertifier.java
+ *   java -Xmx2g -cp src TauExactCertifier
  */
 public final class TauExactCertifier {
 
     static final int[] BUDGETS = {8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024};
 
     // =========================================================================
-    // Minimal Self-Contained Constant-Free Ring SLP Representation
+    // Constant-Free {1, x}-Initialized Ring SLP Representation
     // =========================================================================
     enum Op { ADD, SUB, MUL }
 
@@ -39,13 +39,9 @@ public final class TauExactCertifier {
     static final class Slp {
         final List<Gate> gates;
         final int outReg;
-        final List<Integer> factorRegs;   // Monic factor registers whose product is outReg
-        final long[] claimedRoots;        // Distinct integer roots claimed by construction
-        final String meta;                // Optional construction metadata (a, M, K, C(M), MIS status)
-
-        Slp(List<Gate> gates, int outReg, List<Integer> factorRegs, long[] claimedRoots) {
-            this(gates, outReg, factorRegs, claimedRoots, "");
-        }
+        final List<Integer> factorRegs;
+        final long[] claimedRoots;
+        final String meta;
 
         Slp(List<Gate> gates, int outReg, List<Integer> factorRegs, long[] claimedRoots, String meta) {
             this.gates = gates;
@@ -67,48 +63,22 @@ public final class TauExactCertifier {
                 BigInteger va = reg[g.a], vb = reg[g.b];
                 if (g.op == Op.ADD) reg[i + 2] = va.add(vb);
                 else if (g.op == Op.SUB) reg[i + 2] = va.subtract(vb);
-                else {
-                    if (va.signum() == 0 || vb.signum() == 0) reg[i + 2] = BigInteger.ZERO;
-                    else reg[i + 2] = va.multiply(vb);
-                }
+                else reg[i + 2] = (va.signum() == 0 || vb.signum() == 0) ? BigInteger.ZERO : va.multiply(vb);
             }
             return reg;
         }
 
         /**
-         * Fast exact BigInteger evaluation up to the factor registers only (avoids multiplying
-         * giant non-zero product registers while still proving exact vanishing in Z).
-         * Returns true iff at least one factor register in factorRegs evaluates to exact 0 in Z,
-         * which (since outReg is a product of factorRegs in the integral domain Z[x]) proves f(x) = 0 in Z.
-         */
-        boolean verifyRootViaFactorsExact(long xVal, boolean[] isProductReg) {
-            BigInteger[] reg = new BigInteger[gates.size() + 2];
-            reg[0] = BigInteger.ONE;
-            reg[1] = BigInteger.valueOf(xVal);
-            for (int i = 0; i < gates.size(); i++) {
-                int rIdx = i + 2;
-                if (isProductReg[rIdx]) continue; // Skip giant product accumulation
-                Gate g = gates.get(i);
-                BigInteger va = reg[g.a], vb = reg[g.b];
-                if (g.op == Op.ADD) reg[rIdx] = va.add(vb);
-                else if (g.op == Op.SUB) reg[rIdx] = va.subtract(vb);
-                else reg[rIdx] = (va.signum() == 0 || vb.signum() == 0) ? BigInteger.ZERO : va.multiply(vb);
-            }
-            for (int fReg : factorRegs) {
-                if (reg[fReg] != null && reg[fReg].signum() == 0) return true;
-            }
-            return false;
-        }
-
-        /**
-         * Structurally verifies that outReg is indeed the exact product of factorRegs
-         * (using only MUL gates over the factor registers), and returns the boolean mask
-         * of product-accumulator registers.
+         * Structurally verifies that outReg is a MUL-only product tree whose leaves are
+         * exactly factorRegs, and returns the boolean mask of internal product registers.
          */
         boolean[] verifyProductStructure() {
             int n = gates.size() + 2;
             boolean[] isProd = new boolean[n];
             Set<Integer> factorSet = new HashSet<>(factorRegs);
+            if (factorSet.size() != factorRegs.size()) {
+                throw new IllegalStateException("Duplicate leaf factor register!");
+            }
             Set<Integer> covered = new HashSet<>();
             Deque<Integer> stack = new ArrayDeque<>();
             stack.push(outReg);
@@ -118,7 +88,7 @@ public final class TauExactCertifier {
                     covered.add(r);
                     continue;
                 }
-                if (r < 2) throw new IllegalStateException("Unexpected base reg in product tree: " + r);
+                if (r < 2) throw new IllegalStateException("Unexpected base reg in product tree: r" + r);
                 Gate g = gates.get(r - 2);
                 if (g.op != Op.MUL) {
                     throw new IllegalStateException("Non-MUL gate in product tree at r" + r);
@@ -132,6 +102,88 @@ public final class TauExactCertifier {
             }
             return isProd;
         }
+
+        /**
+         * Symbolically expands all non-product registers in Z[x] as exact BigInteger[]
+         * coefficient arrays (max degree <= 6), returning the expanded polynomials for
+         * each leaf factor and certifying total degree = sum deg(F_k).
+         */
+        BigInteger[][] expandLeavesExact(boolean[] isProd) {
+            int n = gates.size() + 2;
+            BigInteger[][] poly = new BigInteger[n][];
+            poly[0] = new BigInteger[]{BigInteger.ONE};
+            poly[1] = new BigInteger[]{BigInteger.ZERO, BigInteger.ONE};
+            for (int i = 0; i < gates.size(); i++) {
+                int rIdx = i + 2;
+                if (isProd[rIdx]) continue;
+                Gate g = gates.get(i);
+                BigInteger[] pa = poly[g.a], pb = poly[g.b];
+                if (pa == null || pb == null) {
+                    throw new IllegalStateException("Non-product gate r" + rIdx + " depends on product register!");
+                }
+                if (g.op == Op.ADD) poly[rIdx] = polyAdd(pa, pb);
+                else if (g.op == Op.SUB) poly[rIdx] = polySub(pa, pb);
+                else poly[rIdx] = polyMul(pa, pb);
+            }
+            BigInteger[][] leaves = new BigInteger[factorRegs.size()][];
+            for (int i = 0; i < factorRegs.size(); i++) {
+                BigInteger[] p = trimPoly(poly[factorRegs.get(i)]);
+                if (p.length < 2 || p[p.length - 1].signum() == 0) {
+                    throw new IllegalStateException("Degenerate or zero leaf factor at r" + factorRegs.get(i));
+                }
+                leaves[i] = p;
+            }
+            return leaves;
+        }
+    }
+
+    static BigInteger[] trimPoly(BigInteger[] p) {
+        int hi = p.length - 1;
+        while (hi > 0 && p[hi].signum() == 0) hi--;
+        return (hi == p.length - 1) ? p : Arrays.copyOf(p, hi + 1);
+    }
+
+    static BigInteger[] polyAdd(BigInteger[] a, BigInteger[] b) {
+        int len = Math.max(a.length, b.length);
+        BigInteger[] c = new BigInteger[len];
+        for (int i = 0; i < len; i++) {
+            BigInteger va = (i < a.length) ? a[i] : BigInteger.ZERO;
+            BigInteger vb = (i < b.length) ? b[i] : BigInteger.ZERO;
+            c[i] = va.add(vb);
+        }
+        return trimPoly(c);
+    }
+
+    static BigInteger[] polySub(BigInteger[] a, BigInteger[] b) {
+        int len = Math.max(a.length, b.length);
+        BigInteger[] c = new BigInteger[len];
+        for (int i = 0; i < len; i++) {
+            BigInteger va = (i < a.length) ? a[i] : BigInteger.ZERO;
+            BigInteger vb = (i < b.length) ? b[i] : BigInteger.ZERO;
+            c[i] = va.subtract(vb);
+        }
+        return trimPoly(c);
+    }
+
+    static BigInteger[] polyMul(BigInteger[] a, BigInteger[] b) {
+        BigInteger[] c = new BigInteger[a.length + b.length - 1];
+        Arrays.fill(c, BigInteger.ZERO);
+        for (int i = 0; i < a.length; i++) {
+            if (a[i].signum() == 0) continue;
+            for (int j = 0; j < b.length; j++) {
+                if (b[j].signum() == 0) continue;
+                c[i + j] = c[i + j].add(a[i].multiply(b[j]));
+            }
+        }
+        return trimPoly(c);
+    }
+
+    static BigInteger evalPolyHorner(BigInteger[] p, BigInteger x) {
+        BigInteger acc = p[p.length - 1];
+        for (int i = p.length - 2; i >= 0; i--) {
+            acc = acc.multiply(x).add(p[i]);
+        }
+        return acc;
     }
 
     static final class Builder {
@@ -164,9 +216,19 @@ public final class TauExactCertifier {
             return cur;
         }
 
-        Slp build(int outReg, Set<Long> roots) {
-            return build(outReg, roots, "");
+        int buildPow(int baseReg, int exp) {
+            if (exp == 0) return ONE;
+            if (exp == 1) return baseReg;
+            int highest = 31 - Integer.numberOfLeadingZeros(exp);
+            int cur = baseReg;
+            for (int bit = highest - 1; bit >= 0; bit--) {
+                cur = sq(cur);
+                if (((exp >>> bit) & 1) != 0) cur = mul(cur, baseReg);
+            }
+            return cur;
         }
+
+        Slp build(int outReg, Set<Long> roots) { return build(outReg, roots, ""); }
 
         Slp build(int outReg, Set<Long> roots, String meta) {
             long[] arr = new long[roots.size()];
@@ -178,23 +240,39 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Exact Certification & Witness Export
+    // Exact Symbolic + BigInteger Certification & Witness Export
     // =========================================================================
     static int certifyExact(Slp slp, boolean fullEndToEnd) {
+        if (slp.outReg != slp.gateCount() + 1 && slp.gateCount() > 0) {
+            throw new IllegalStateException("Output register is not the final register!");
+        }
         boolean[] isProd = slp.verifyProductStructure();
+        BigInteger[][] leaves = slp.expandLeavesExact(isProd);
+
+        int totalDegree = 0;
+        for (BigInteger[] leaf : leaves) totalDegree += (leaf.length - 1);
+
         Set<Long> unique = new HashSet<>();
         for (long r : slp.claimedRoots) {
             if (!unique.add(r)) throw new IllegalStateException("Duplicate root: " + r);
-            boolean ok;
+            BigInteger x = BigInteger.valueOf(r);
+            boolean hit = false;
+            for (BigInteger[] leaf : leaves) {
+                if (evalPolyHorner(leaf, x).signum() == 0) {
+                    hit = true;
+                    break;
+                }
+            }
+            if (!hit) throw new IllegalStateException("EXACT LEAF VERIFICATION FAILED at x = " + r);
             if (fullEndToEnd) {
                 BigInteger[] regs = slp.evalAllExact(r);
-                ok = regs[slp.outReg].signum() == 0;
-            } else {
-                ok = slp.verifyRootViaFactorsExact(r, isProd);
+                if (regs[slp.outReg].signum() != 0) {
+                    throw new IllegalStateException("END-TO-END VERIFICATION FAILED at x = " + r);
+                }
             }
-            if (!ok) {
-                throw new IllegalStateException("EXACT VERIFICATION FAILED at root x = " + r);
-            }
+        }
+        if (totalDegree != unique.size()) {
+            throw new IllegalStateException("Degree mismatch: deg(f)=" + totalDegree + " vs |R|=" + unique.size());
         }
         return unique.size();
     }
@@ -203,11 +281,10 @@ public final class TauExactCertifier {
         int verified = certifyExact(slp, fullEndToEnd);
         try (PrintWriter pw = new PrintWriter(new FileWriter(filename))) {
             pw.println("# " + title);
-            pw.printf("# Gates: %d | Output Register: r%d | Exact Verified Distinct Integer Roots: %d | Density: %.4f roots/gate%n",
+            pw.printf("# Gates: %d | Output Register: r%d | Exact Certified Roots z(f) = deg(f) = %d | Density: %.4f roots/gate%n",
                     slp.gateCount(), slp.outReg, verified, (double) verified / slp.gateCount());
-            pw.println("# Verification Method: " + (fullEndToEnd
-                    ? "Exact end-to-end BigInteger SLP evaluation (f(x) == 0 in Z)"
-                    : "Structural product-tree proof + exact BigInteger factor evaluation (F_k(x) == 0 in Z)"));
+            pw.println("# Verification Method: Structural MUL-tree check + exact BigInteger[] symbolic leaf expansion + exact root evaluation"
+                    + (fullEndToEnd ? " + end-to-end BigInteger SLP evaluation" : ""));
             if (slp.meta != null && !slp.meta.isEmpty()) pw.println("# Parameters: " + slp.meta);
             pw.println("# Convention: r0 = 1, r1 = x; gates r2..r" + (slp.gateCount() + 1) + " use {ADD, SUB, MUL}");
             pw.println();
@@ -250,8 +327,7 @@ public final class TauExactCertifier {
             jReg = b.add(jReg, Builder.ONE);
             j++;
             int j2 = b.sq(jReg);
-            int fac = b.sub(x2, j2);
-            prod = b.mulFactor(prod, fac);
+            prod = b.mulFactor(prod, b.sub(x2, j2));
             roots.add(j); roots.add(-j);
         }
         if (b.gateCount() + 1 <= maxGates) {
@@ -299,7 +375,7 @@ public final class TauExactCertifier {
             k++;
             roots.add(-k); roots.add(k + 1);
         }
-        if (b.gateCount() + 2 <= maxGates && !roots.contains(2 * k)) {
+        if (k >= 2 && b.gateCount() + 2 <= maxGates && !roots.contains(2 * k)) {
             prod = b.mulFactor(prod, b.sub(x, step));
             roots.add(2 * k);
         }
@@ -307,7 +383,7 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Construction 3: Wave 3/4 (Gaussian d=4 Multi-Fiber in Z[i], a = 5525 / 325)
+    // Construction 3: Wave 3/4 (Gaussian d=4 Multi-Fiber in Z[i])
     // =========================================================================
     static Slp buildGaussianD4(int maxGates) {
         if (maxGates < 32) return buildFiniteDiff(maxGates);
@@ -316,16 +392,14 @@ public final class TauExactCertifier {
         for (long u = 1; u * u < a; u++) {
             long rem = a - u * u;
             long v = (long) Math.sqrt(rem);
-            if (v > u && v * v == rem) {
-                pairs.add(new long[]{u, v});
-            }
+            if (v > u && v * v == rem) pairs.add(new long[]{u, v});
         }
-        // Filter for odd-part disjointness under S=2 scaling
         List<long[]> compat = new ArrayList<>();
         Set<Long> odd = new HashSet<>();
         for (long[] p : pairs) {
-            long o1 = p[0] >> Long.numberOfTrailingZeros(p[0]);
-            long o2 = p[1] >> Long.numberOfTrailingZeros(p[1]);
+            long r1 = p[0] + p[1], r2 = p[1] - p[0];
+            long o1 = r1 >> Long.numberOfTrailingZeros(r1);
+            long o2 = r2 >> Long.numberOfTrailingZeros(r2);
             if (o1 != o2 && !odd.contains(o1) && !odd.contains(o2)) {
                 compat.add(p);
                 odd.add(o1); odd.add(o2);
@@ -343,14 +417,7 @@ public final class TauExactCertifier {
         int[] regD2 = new int[M];
         for (int j = 0; j < M; j++) {
             long u = compat.get(j)[0], v = compat.get(j)[1];
-            long d = v * v - u * u; // (x^2 - a)^2 - d^2 = (x^2 - (a-d))(x^2 - (a+d)) = (x^2 - 2u^2)... wait:
-            // Actually for a = u^2 + v^2: (2x^2 - a)^2 - (v^2 - u^2)^2 or (x^2 - (u^2+v^2)/2)^2.
-            // Standard Z[i] fiber: Q(x) = (x^2 - a)^2 - (a - 2u^2)^2? Let's use exact:
-            // If a = u^2 + v^2, then u^2 - a/2 = -(v^2-u^2)/2. For integer a = 2*u^2 + ... use a_even = 2*a:
-            // Wait: Wave 3/4 used Q(x) = (x^2 - a)^2 with a = (u^2 + v^2)/2 when u, v same parity!
-            // Here for a = 325 (odd), pairs (u,v) have opposite parity; 2a = 650 has u,v odd:
-            // u^2 + v^2 = 2a => (x^2 - a)^2 - ((v^2 - u^2)/2)^2 = (x^2 - u^2)(x^2 - v^2)!
-            long u2 = u + v, v2 = v - u; // u2^2 + v2^2 = 2(u^2+v^2) = 2a, both odd!
+            long u2 = u + v, v2 = v - u;
             long halfDiff = (u2 * u2 - v2 * v2) / 2;
             regD2[j] = b.sq(b.buildInt(halfDiff));
         }
@@ -367,8 +434,7 @@ public final class TauExactCertifier {
             }
             int Q = b.sq(b.sub(x2, regA));
             for (int j = 0; j < M; j++) {
-                int fac = b.sub(Q, regD2[j]);
-                prod = b.mulFactor(prod, fac);
+                prod = b.mulFactor(prod, b.sub(Q, regD2[j]));
                 long u = compat.get(j)[0], v = compat.get(j)[1];
                 long r1 = (u + v) * scale, r2 = (v - u) * scale;
                 roots.add(r1); roots.add(-r1);
@@ -386,14 +452,12 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Construction 4: Complete 25-Gate Taxicab Constant DAG + 11 Poly Gates (36 gates, 24 roots)
-    // (Drops both unused scaling constants 16 and 64; 27-gate scaling-ready DAG also noted in paper)
+    // Construction 4: Complete 36-Gate Taxicab Witness (25 const + 11 poly)
     // =========================================================================
     static Slp buildTaxicab1729Complete() {
         Builder b = new Builder();
         int x = Builder.X, one = Builder.ONE;
 
-        // --- 25-gate constant DAG (no unused scaling registers 16 or 64) ---
         int two = b.add(one, one);           // 1  (r2  = 2)
         int four = b.sq(two);                // 2  (r3  = 4)
         int eight = b.mul(two, four);        // 3  (r4  = 8)
@@ -419,22 +483,20 @@ public final class TauExactCertifier {
         int v4_sq = b.sq(v4);                // 23 (r24 = 26625600)
         int c1728 = b.mul(twelve, c144);     // 24 (r25 = 1728)
         int a = b.add(c1728, one);           // 25 (r26 = 1729)
-        if (b.gateCount() != 25) throw new IllegalStateException("Expected 25 constant gates");
 
-        // --- 11 polynomial gates (x^2, Q=(x^3-ax)^2, 4 subtractions, 3 multiplications) ---
         int x2 = b.sq(x);                    // 26 (r27 = x^2)
         int t1 = b.sub(x2, a);               // 27 (r28 = x^2 - 1729)
         int q1 = b.sq(t1);                   // 28 (r29 = (x^2 - 1729)^2)
         int Q = b.mul(x2, q1);               // 29 (r30 = x^2*(x^2 - 1729)^2)
 
-        int f1 = b.sub(Q, v1_sq);            // 30 (r31 = Q - Y1^2)
-        int f2 = b.sub(Q, v2_sq);            // 31 (r32 = Q - Y2^2)
-        int f3 = b.sub(Q, v3_sq);            // 32 (r33 = Q - Y3^2)
-        int f4 = b.sub(Q, v4_sq);            // 33 (r34 = Q - Y4^2)
+        int f1 = b.sub(Q, v1_sq);            // 30 (r31)
+        int f2 = b.sub(Q, v2_sq);            // 31 (r32)
+        int f3 = b.sub(Q, v3_sq);            // 32 (r33)
+        int f4 = b.sub(Q, v4_sq);            // 33 (r34)
         b.factorRegs.add(f1); b.factorRegs.add(f2); b.factorRegs.add(f3); b.factorRegs.add(f4);
-        int m1 = b.mul(f1, f2);              // 34 (r35 = f1 * f2)
-        int m2 = b.mul(f3, f4);              // 35 (r36 = f3 * f4)
-        int prod = b.mul(m1, m2);            // 36 (r37 = f1*f2*f3*f4)
+        int m1 = b.mul(f1, f2);              // 34 (r35)
+        int m2 = b.mul(f3, f4);              // 35 (r36)
+        int prod = b.mul(m1, m2);            // 36 (r37)
 
         Set<Long> roots = new HashSet<>();
         long[] base = {3, 8, 15, 23, 25, 32, 37, 40, 43, 45, 47, 48};
@@ -443,13 +505,24 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Construction 5: Wave 6 Eisenstein d=6 Engine (MIS + Y=v(a-v^2) + 6-Tier DAG)
+    // Shared Eisenstein Fiber / MIS / 6-Tier Constant-DAG Engine
     // =========================================================================
     static final class Fiber {
         final long Y;
         final long[] roots;
         Fiber(long Y, long[] roots) { this.Y = Y; this.roots = roots; }
     }
+
+    static final long[] EISENSTEIN_CANDIDATES = {
+        7L, 13L, 19L, 31L, 37L, 43L, 49L, 61L, 67L, 73L, 79L, 91L, 97L, 103L, 109L,
+        133L, 139L, 151L, 163L, 169L, 181L, 193L, 199L, 211L, 217L, 247L, 301L,
+        391L, 403L, 481L, 559L, 703L, 1183L, 1729L, 2821L, 3367L, 3913L,
+        4123L, 4921L, 5551L, 6097L, 6643L, 7189L, 7657L, 8029L, 8281L,
+        9139L, 9331L, 10621L, 12103L, 14911L, 22477L, 53599L, 63973L,
+        74347L, 104377L, 105469L, 124303L, 152551L, 177289L, 283309L,
+        329251L, 1983163L, 2304757L, 2750839L, 3267539L, 3856189L,
+        85276009L, 120950509L, 132852709L, 144754909L, 5201836549L, 5713492603L
+    };
 
     static List<Fiber> findEisensteinFibers(long a) {
         List<Fiber> fibers = new ArrayList<>();
@@ -574,20 +647,13 @@ public final class TauExactCertifier {
         return r;
     }
 
+    // =========================================================================
+    // Construction 5: Wave 6 Monic Eisenstein d=6 (Constant-Scaling, d/3 ceiling)
+    // =========================================================================
     static Slp buildWave6Eisenstein(int maxGates) {
         Slp best = buildFiniteDiff(maxGates);
-        long[] candidates = {
-            7L, 13L, 19L, 31L, 37L, 43L, 49L, 61L, 67L, 73L, 79L, 91L, 97L, 103L, 109L,
-            133L, 139L, 151L, 163L, 169L, 181L, 193L, 199L, 211L, 217L, 247L, 301L,
-            391L, 403L, 481L, 559L, 703L, 1183L, 1729L, 2821L, 3367L, 3913L,
-            4123L, 4921L, 5551L, 6097L, 6643L, 7189L, 7657L, 8029L, 8281L,
-            9139L, 9331L, 10621L, 12103L, 14911L, 22477L, 53599L, 63973L,
-            74347L, 104377L, 105469L, 124303L, 152551L, 177289L, 283309L,
-            329251L, 1983163L, 2304757L, 2750839L, 3267539L, 3856189L,
-            85276009L, 120950509L, 132852709L, 144754909L, 5201836549L, 5713492603L
-        };
         if (maxGates < 12) return best;
-        for (long a : candidates) {
+        for (long a : EISENSTEIN_CANDIDATES) {
             if (maxGates <= 32 && a > 2000L) continue;
             if (maxGates <= 64 && a > 20000L) continue;
             if (maxGates <= 128 && a > 300000L) continue;
@@ -606,16 +672,14 @@ public final class TauExactCertifier {
                        : new int[]{optM, 28, 24, 20, 16, 12, 8};
             for (int m : tryM) {
                 if (m <= 0 || m > optM) continue;
-                Slp cand = buildEisensteinSlp(maxGates, a, mis.subList(0, m), 2L);
-                if (cand != null && cand.claimedRoots.length > best.claimedRoots.length) {
-                    best = cand;
-                }
+                Slp cand = buildEisensteinMonicSlp(maxGates, a, mis.subList(0, m));
+                if (cand != null && cand.claimedRoots.length > best.claimedRoots.length) best = cand;
             }
         }
         return best;
     }
 
-    static Slp buildEisensteinSlp(int maxGates, long a, List<Fiber> fibers, long S) {
+    static Slp buildEisensteinMonicSlp(int maxGates, long a, List<Fiber> fibers) {
         int M = fibers.size();
         Builder b = new Builder();
         int x = Builder.X, one = Builder.ONE;
@@ -656,8 +720,7 @@ public final class TauExactCertifier {
         int regS2 = four;
         int regS6 = (c64 >= 0) ? c64 : getOrCreate(64L, cache, b);
         int initGates = b.gateCount();
-        int fullSteps = 0;
-        int partialFibs = 0;
+        int fullSteps = 0, partialFibs = 0;
         long maxBaseRoot = 0;
         for (Fiber f : fibers) for (long r : f.roots) if (r > maxBaseRoot) maxBaseRoot = r;
 
@@ -679,9 +742,7 @@ public final class TauExactCertifier {
                         for (int j = 0; j < kFib; j++) {
                             regY[j] = b.mul(regY[j], regS6);
                             prod = b.mulFactor(prod, b.sub(Q, regY[j]));
-                            for (long br : fibers.get(j).roots) {
-                                seen.add(br * scale); seen.add(-br * scale);
-                            }
+                            for (long br : fibers.get(j).roots) { seen.add(br * scale); seen.add(-br * scale); }
                         }
                     }
                 }
@@ -694,15 +755,199 @@ public final class TauExactCertifier {
             int Q = b.sq(b.mul(x, b.sub(x2, regA)));
             for (int j = 0; j < M; j++) {
                 prod = b.mulFactor(prod, b.sub(Q, regY[j]));
-                for (long br : fibers.get(j).roots) {
-                    seen.add(br * scale); seen.add(-br * scale);
-                }
+                for (long br : fibers.get(j).roots) { seen.add(br * scale); seen.add(-br * scale); }
             }
             fullSteps++;
             first = false;
-            scale *= S;
+            scale <<= 1;
         }
         if (prod < 0) return null;
+
+        // Scavenge cached squares (2 roots / 2 gates)
+        for (Map.Entry<Long, Integer> e : new ArrayList<>(cache.entrySet())) {
+            long val = e.getKey();
+            if (val <= 0 || val > 1_000_000_000_000_000L) continue;
+            long s = (long) Math.sqrt(val);
+            if (s * s == val && s > 0 && !seen.contains(s) && !seen.contains(-s) && b.gateCount() + 2 <= maxGates) {
+                prod = b.mulFactor(prod, b.sub(x2, e.getValue()));
+                seen.add(s); seen.add(-s);
+            }
+        }
+        if (!seen.contains(0L) && b.gateCount() + 1 <= maxGates) {
+            prod = b.mulFactor(prod, x);
+            seen.add(0L);
+        }
+        String meta = String.format("a=%d, M=%d, K=%d (+%d partial), C(M)=%d, misNodes=%d",
+                a, M, fullSteps, partialFibs, initGates, misStepCount);
+        return b.build(prod, seen, meta);
+    }
+
+    // =========================================================================
+    // Construction 6: Dual x-Scaling Eisenstein d=6 (2M + 4 gates/step, d/2 = 3.0 ceiling!)
+    //   Upfront: a_0 = 4^E * a, B_j = 64^E * Y_j^2 (paid ONCE)
+    //   Step k = 0..E: z_k = 4^k x^2, Q_k = z_k*(z_k - a_0)^2, F_{k,j} = Q_k - B_j
+    //   Roots at step k: +/- 2^(E - k) * r for r in R(f_j).
+    // =========================================================================
+    static Slp buildWave6DualXScaling(int maxGates) {
+        Slp best = buildWave6Eisenstein(maxGates);
+        if (maxGates < 32) return best;
+        for (long a : EISENSTEIN_CANDIDATES) {
+            if (maxGates <= 32 && a > 2000L) continue;
+            if (maxGates <= 64 && a > 20000L) continue;
+            if (maxGates <= 128 && a > 300000L) continue;
+            if (maxGates <= 256 && a > 5000000L) continue;
+            if (maxGates <= 512 && a > 200000000L) continue;
+
+            List<Fiber> raw = findEisensteinFibers(a);
+            if (raw.isEmpty()) continue;
+            List<Fiber> mis = findMaxCompatibleFibers(raw);
+            if (mis.isEmpty()) continue;
+
+            int optM = mis.size();
+            int[] tryM = (optM <= 4) ? new int[]{optM}
+                       : (optM <= 8) ? new int[]{optM, 7, 6, 5, 4}
+                       : (optM <= 16) ? new int[]{optM, 14, 12, 10, 8, 6}
+                       : new int[]{optM, 28, 24, 20, 16, 12, 8};
+            for (int m : tryM) {
+                if (m <= 0 || m > optM) continue;
+                Slp cand = buildEisensteinDualSlp(maxGates, a, mis.subList(0, m));
+                if (cand != null && cand.claimedRoots.length > best.claimedRoots.length) best = cand;
+            }
+        }
+        return best;
+    }
+
+    static Slp buildEisensteinDualSlp(int maxGates, long a, List<Fiber> fibers) {
+        int M = fibers.size();
+        long maxBaseRoot = 0;
+        for (Fiber f : fibers) for (long r : f.roots) if (r > maxBaseRoot) maxBaseRoot = r;
+        int maxSafeE = 0;
+        while (maxSafeE < 54 && (maxBaseRoot << (maxSafeE + 1)) < (1L << 60)) maxSafeE++;
+
+        // First dry-run base constant synthesis to know exact base setup cost
+        Builder dry = new Builder();
+        Map<Long, Integer> dryCache = new HashMap<>();
+        int dOne = Builder.ONE;
+        dry.sq(Builder.X);
+        int dTwo = dry.add(dOne, dOne);
+        int dFour = dry.sq(dTwo);
+        dryCache.put(1L, dOne); dryCache.put(2L, dTwo); dryCache.put(4L, dFour);
+        int dA = getOrCreate(a, dryCache, dry);
+        for (int j = 0; j < M; j++) {
+            long v = fibers.get(j).roots[1];
+            int yv;
+            if (v == 1L) yv = dry.sub(dA, dOne);
+            else {
+                int rv = getOrCreate(v, dryCache, dry);
+                Integer rv2R = dryCache.get(v * v);
+                int rv2 = (rv2R != null) ? rv2R : dry.sq(rv);
+                dryCache.put(v * v, rv2);
+                yv = dry.mul(rv, dry.sub(dA, rv2));
+            }
+            dryCache.put(fibers.get(j).Y, yv);
+            int y2 = dry.sq(yv);
+            dryCache.put(fibers.get(j).Y * fibers.get(j).Y, y2);
+        }
+        int baseSetup = dry.gateCount();
+        if (baseSetup + 3 + 2 * M > maxGates) return null;
+
+        // Find maximum scaling exponent E >= 1 that fits in maxGates
+        int bestE = 0;
+        for (int E = 1; E <= maxSafeE; E++) {
+            int pow4Cost = (E == 1) ? 0 : (31 - Integer.numberOfLeadingZeros(E)) + (Integer.bitCount(E) - 1);
+            int scaleUpfront = pow4Cost + 2 + 1 + M; // 4^E, 64^E (2 gates), a_0 (1), B_j (M)
+            int step0Cost = 3 + 2 * M - 1;           // Q_0 (3), M subs + (M-1) muls
+            int restCost = E * (4 + 2 * M);          // z_k (1) + Q_k (3) + M*(sub+mul)
+            if (baseSetup + scaleUpfront + step0Cost + restCost <= maxGates) {
+                bestE = E;
+            } else {
+                break;
+            }
+        }
+        if (bestE == 0) return null;
+
+        // Check if we can also fit a partial step at E+1 (shifting E -> E+1 if affordable)
+        int E = bestE;
+        int partialFibs = 0;
+        if (E + 1 <= maxSafeE) {
+            int E2 = E + 1;
+            int pow4Cost2 = (E2 == 1) ? 0 : (31 - Integer.numberOfLeadingZeros(E2)) + (Integer.bitCount(E2) - 1);
+            int scaleUpfront2 = pow4Cost2 + 2 + 1 + M;
+            int step0Cost = 3 + 2 * M - 1;
+            int fullRest = E * (4 + 2 * M);
+            int rem = maxGates - (baseSetup + scaleUpfront2 + step0Cost + fullRest);
+            if (rem >= 6) {
+                int kPart = Math.min(M, (rem - 4) / 2);
+                if (kPart > 0) {
+                    E = E2;
+                    partialFibs = kPart;
+                }
+            }
+        }
+
+        // Now build the actual SLP
+        Builder b = new Builder();
+        int x = Builder.X, one = Builder.ONE;
+        Set<Long> seen = new HashSet<>();
+
+        int x2 = b.sq(x);
+        int two = b.add(one, one);
+        int four = b.sq(two);
+        Map<Long, Integer> cache = new HashMap<>();
+        cache.put(1L, one); cache.put(2L, two); cache.put(4L, four);
+
+        int regA = getOrCreate(a, cache, b);
+        int[] regY2 = new int[M];
+        for (int j = 0; j < M; j++) {
+            Fiber fib = fibers.get(j);
+            long v = fib.roots[1];
+            int regYval;
+            if (v == 1L) regYval = b.sub(regA, one);
+            else {
+                int rv = getOrCreate(v, cache, b);
+                Integer rv2Reg = cache.get(v * v);
+                int rv2 = (rv2Reg != null) ? rv2Reg : b.sq(rv);
+                cache.put(v * v, rv2);
+                regYval = b.mul(rv, b.sub(regA, rv2));
+            }
+            cache.put(fib.Y, regYval);
+            regY2[j] = b.sq(regYval);
+            cache.put(fib.Y * fib.Y, regY2[j]);
+        }
+
+        // Upfront dual scaling constants: 4^E, 64^E, a_0 = 4^E * a, B_j = 64^E * Y_j^2
+        int pow4E = b.buildPow(four, E);
+        int pow16E = b.sq(pow4E);
+        int pow64E = b.mul(pow16E, pow4E);
+        int a0 = b.mul(regA, pow4E);
+        int[] B = new int[M];
+        for (int j = 0; j < M; j++) B[j] = b.mul(regY2[j], pow64E);
+        int initGates = b.gateCount();
+
+        int prod = -1;
+        int z = x2;
+        int fullSteps = (partialFibs > 0) ? E : (E + 1);
+        for (int k = 0; k < fullSteps; k++) {
+            if (k > 0) z = b.mul(z, four);
+            int t = b.sub(z, a0);
+            int Q = b.mul(z, b.sq(t));
+            long scale = 1L << (E - k);
+            for (int j = 0; j < M; j++) {
+                prod = b.mulFactor(prod, b.sub(Q, B[j]));
+                for (long br : fibers.get(j).roots) { seen.add(br * scale); seen.add(-br * scale); }
+            }
+        }
+        if (partialFibs > 0) {
+            z = b.mul(z, four);
+            int t = b.sub(z, a0);
+            int Q = b.mul(z, b.sq(t));
+            long scale = 1L; // E - E = 0
+            for (int j = 0; j < partialFibs; j++) {
+                prod = b.mulFactor(prod, b.sub(Q, B[j]));
+                for (long br : fibers.get(j).roots) { seen.add(br * scale); seen.add(-br * scale); }
+            }
+        }
+        if (b.gateCount() > maxGates) return null;
 
         // Scavenge cached squares (2 roots / 2 gates)
         for (Map.Entry<Long, Integer> e : new ArrayList<>(cache.entrySet())) {
@@ -727,8 +972,7 @@ public final class TauExactCertifier {
     // Scoring & Main Driver
     // =========================================================================
     static void runUniformBenchmark(String name, java.util.function.IntFunction<Slp> gen) {
-        double logProd = 0.0;
-        double maxRatio = 0.0;
+        double logProd = 0.0, maxRatio = 0.0;
         List<Double> xs = new ArrayList<>(), ys = new ArrayList<>();
         Map<Integer, Integer> rMap = new LinkedHashMap<>();
 
@@ -740,10 +984,7 @@ public final class TauExactCertifier {
             double ratio = (double) exactRoots / G;
             logProd += Math.log(Math.max(ratio, 1e-9));
             if (ratio > maxRatio) maxRatio = ratio;
-            if (G >= 32) {
-                xs.add(Math.log(G));
-                ys.add(Math.log(Math.max(exactRoots, 1)));
-            }
+            if (G >= 32) { xs.add(Math.log(G)); ys.add(Math.log(Math.max(exactRoots, 1))); }
         }
         double geoRatio = Math.exp(logProd / BUDGETS.length);
         double meanX = 0, meanY = 0;
@@ -757,7 +998,7 @@ public final class TauExactCertifier {
         double beta = num / den;
         double combined = geoRatio * (1.0 + 0.20 * Math.max(0.0, beta - 1.0));
 
-        System.out.printf("| %-24s | %.4f | %.4f | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %3d | %3d | %3d | %3d | %4d | %.4f | %.4f |%n",
+        System.out.printf("| %-28s | %.4f | %.4f | %2d | %2d | %2d | %2d | %2d | %2d | %2d | %3d | %3d | %3d | %3d | %4d | %.4f | %.4f |%n",
                 name, combined, geoRatio,
                 rMap.get(8), rMap.get(12), rMap.get(16), rMap.get(24), rMap.get(32), rMap.get(48),
                 rMap.get(64), rMap.get(96), rMap.get(128), rMap.get(256), rMap.get(512), rMap.get(1024),
@@ -765,18 +1006,21 @@ public final class TauExactCertifier {
     }
 
     public static void main(String[] args) throws Exception {
-        System.out.println("=== 1. EXPORTING EXACT-CERTIFIED WITNESSES ===");
+        System.out.println("=== 1. EXPORTING EXACT-CERTIFIED WITNESSES (z(f) = deg(f) PROVEN) ===");
         exportWitness("witness_G8.txt", "Finite-Difference Quadratic Witness (G=8)", buildFiniteDiff(8), true);
-        exportWitness("witness_taxicab_1729.txt", "Taxicab a=1729 Complete 4-Fiber SLP (25 constant + 11 poly = 36 gates)", buildTaxicab1729Complete(), true);
-        exportWitness("witness_G128.txt", "Wave 6 Eisenstein Witness (G=128)", buildWave6Eisenstein(128), false);
-        exportWitness("witness_G1024.txt", "Wave 6 Eisenstein Witness (G=1024)", buildWave6Eisenstein(1024), false);
+        exportWitness("witness_taxicab_1729.txt", "Taxicab a=1729 Complete 4-Fiber SLP (25 const + 11 poly = 36 gates)", buildTaxicab1729Complete(), true);
+        exportWitness("witness_G128_monic.txt", "Wave 6 Monic Eisenstein Witness (G=128)", buildWave6Eisenstein(128), false);
+        exportWitness("witness_G1024_monic.txt", "Wave 6 Monic Eisenstein Witness (G=1024)", buildWave6Eisenstein(1024), false);
+        exportWitness("witness_G128_dual.txt", "Dual x-Scaling Eisenstein Witness (G=128)", buildWave6DualXScaling(128), false);
+        exportWitness("witness_G1024_dual.txt", "Dual x-Scaling Eisenstein Witness (G=1024)", buildWave6DualXScaling(1024), false);
 
-        System.out.println("\n=== 2. UNIFORM-GRID EXACT-CERTIFIED BENCHMARK (G = 8 .. 1024) ===");
-        System.out.println("| Construction             | Score  | geo    | r8 |r12 |r16 |r24 |r32 |r48 |r64 | r96 |r128 |r256 |r512 |r1024 | max r/G| beta   |");
-        System.out.println("|--------------------------|-------:|-------:|---:|---:|---:|---:|---:|---:|---:|----:|----:|----:|----:|-----:|-------:|-------:|");
+        System.out.println("\n=== 2. 12-POINT EXACT-CERTIFIED BENCHMARK (G = 8 .. 1024) ===");
+        System.out.println("| Construction                 | Score  | geo    | r8 |r12 |r16 |r24 |r32 |r48 |r64 | r96 |r128 |r256 |r512 |r1024 | max r/G| beta   |");
+        System.out.println("|------------------------------|-------:|-------:|---:|---:|---:|---:|---:|---:|---:|----:|----:|----:|----:|-----:|-------:|-------:|");
         runUniformBenchmark("Baseline (x^2 - j^2)", TauExactCertifier::buildBaseline);
-        runUniformBenchmark("Wave 2 (Finite-Diff)", TauExactCertifier::buildFiniteDiff);
+        runUniformBenchmark("Wave 2 (Finite-Diff d=2)", TauExactCertifier::buildFiniteDiff);
         runUniformBenchmark("Wave 3/4 (Gaussian d=4)", TauExactCertifier::buildGaussianD4);
-        runUniformBenchmark("Wave 6 (Eisenstein d=6)", TauExactCertifier::buildWave6Eisenstein);
+        runUniformBenchmark("Wave 6 Monic (Eisenstein)", TauExactCertifier::buildWave6Eisenstein);
+        runUniformBenchmark("Dual x-Scaling (Eisenstein)", TauExactCertifier::buildWave6DualXScaling);
     }
 }

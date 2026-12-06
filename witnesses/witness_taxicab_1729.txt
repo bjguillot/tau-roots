@@ -1,6 +1,6 @@
-# Taxicab a=1729 Complete 4-Fiber SLP (25 constant + 11 poly = 36 gates)
-# Gates: 36 | Output Register: r37 | Exact Verified Distinct Integer Roots: 24 | Density: 0.6667 roots/gate
-# Verification Method: Exact end-to-end BigInteger SLP evaluation (f(x) == 0 in Z)
+# Taxicab a=1729 Complete 4-Fiber SLP (25 const + 11 poly = 36 gates)
+# Gates: 36 | Output Register: r37 | Exact Certified Roots z(f) = deg(f) = 24 | Density: 0.6667 roots/gate
+# Verification Method: Structural MUL-tree check + exact BigInteger[] symbolic leaf expansion + exact root evaluation + end-to-end BigInteger SLP evaluation
 # Parameters: a=1729, M=4, K=1, C(M)=25
 # Convention: r0 = 1, r1 = x; gates r2..r37 use {ADD, SUB, MUL}
 

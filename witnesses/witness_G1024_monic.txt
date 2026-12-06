@@ -1,6 +1,6 @@
-# Wave 6 Eisenstein Witness (G=1024)
-# Gates: 1024 | Output Register: r1025 | Exact Verified Distinct Integer Roots: 1669 | Density: 1.6299 roots/gate
-# Verification Method: Structural product-tree proof + exact BigInteger factor evaluation (F_k(x) == 0 in Z)
+# Wave 6 Monic Eisenstein Witness (G=1024)
+# Gates: 1024 | Output Register: r1025 | Exact Certified Roots z(f) = deg(f) = 1669 | Density: 1.6299 roots/gate
+# Verification Method: Structural MUL-tree check + exact BigInteger[] symbolic leaf expansion + exact root evaluation
 # Parameters: a=105469, M=8, K=34 (+6 partial), C(M)=59, misNodes=17
 # Convention: r0 = 1, r1 = x; gates r2..r1025 use {ADD, SUB, MUL}
 

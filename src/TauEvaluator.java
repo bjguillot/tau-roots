@@ -1,15 +1,22 @@
 import java.util.*;
 
 /**
- * Evaluator for Direct Shub-Smale Root-Packing (tau_roots/ — Wave 4, G up to 1024).
+ * Modular Screening Evaluator for Evolutionary Search (tau_roots/ — Waves 4-6, G up to 1024).
+ *
+ * NOTE: This class is the fast modular screening heuristic used to rank candidates during
+ * OpenEvolve search. Because |f(x)| can exceed 2^185 at large G, modular evaluation is NOT
+ * a formal root certificate. All published witnesses and root counts are independently and
+ * deterministically certified in exact BigInteger / symbolic Z[x] arithmetic by
+ * TauExactCertifier.java.
  *
  * For each gate budget G in {8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024}:
  *   1. Calls TauCandidateGenerator.generatePoly(G) and enforces slp.gateCount() <= G.
- *   2. Proves f(x) is NOT identically zero via Schwartz-Zippel across 6 distinct 31-bit primes.
- *   3. Counts distinct verified integer roots x in Z (dense sweep [-4096, 4096] + hintRoots),
- *      requiring f(x) == 0 mod ALL 6 primes (product > 2^185).
- *   4. Computes geo_ratio = geomean(r(G) / G), beta_slope (log-log slope of r(G) vs G for G>=32),
- *      and combined_score = geo_ratio * (1.0 + 0.20 * max(0.0, beta_slope - 1.0)).
+ *   2. Screens f(x) != 0 via 15 modular evaluations (5 pseudorandom points across each of the
+ *      first 3 distinct 31-bit primes).
+ *   3. Screens candidate integer roots x in Z (dense sweep [-4096, 4096] + up to 500,000
+ *      hintRoots), accepting candidates satisfying f(x) == 0 mod all 6 primes (product > 2^185).
+ *   4. Computes geo_ratio = geomean(r(G) / G), beta_slope (log-log OLS slope of r(G) vs G for
+ *      G >= 32), and combined_score = geo_ratio * (1.0 + 0.20 * max(0.0, beta_slope - 1.0)).
  */
 public final class TauEvaluator {
 
