@@ -34,16 +34,16 @@
 \maketitle
 
 \begin{abstract}
-The Shub--Smale $\tau$-conjecture posits that the number of distinct integer roots of a non-zero univariate polynomial $f \in \mathbb{Z}[x]$ is polynomially bounded in its constant-free straight-line program (SLP) complexity $\tau(f)$. While superlinear asymptotic lower bounds $z_{\max}(G) = \Omega(G^{2/\log_2 3})$ and $\tilde{\Omega}(G^2)$ follow from division-free fast multipoint evaluation over $\mathbb{Z}[x]$, those constructions carry substantial constant overhead, leaving explicit finite-budget circuit engineering ($G \le 1024$) comparatively unexplored. We present an explicit degree-6 multi-fiber identity $F_{a,Y}(x) = x^2(x^2 - a)^2 - Y^2 = (x^2 - u^2)(x^2 - v^2)(x^2 - w^2)$ derived from Eisenstein norm representations $a = u^2 + uv + v^2$ in $\mathbb{Z}[\omega]$, together with the single-variable synthesis identity $Y = v(a - v^2)$, dyadic odd-part collision filtering, and deterministic shared constant-DAG synthesis. We analyze two scaling architectures over a curated set of Eisenstein norms: a monic constant-scaling template (fixed-$M$ density limit $6M/(3M+4)$, supremal $M \to \infty$ envelope $2.0$) achieving $155$ roots in $128$ gates ($1.2109$ roots/gate) and $1{,}669$ roots in $1{,}024$ gates ($1.6299$ roots/gate), and a non-monic \emph{dual $x$-scaling} template that scales $z_k = 4^k x^2$ instead of the $M$ fiber constants (fixed-$M$ limit $6M/(2M+4)$, supremal envelope $3.0$), achieving $182$ roots in $128$ gates ($1.4219$ roots/gate) and $2{,}250$ roots in $1{,}024$ gates ($2.1973$ roots/gate). Every reported witness is reparsed and re-certified from its serialized file via syntax validation, strict \texttt{MUL}-tree verification, and exact symbolic \texttt{BigInteger[]} leaf expansion proving $z(f) = \deg(f)$. These constructive lower bounds are fully compatible with the $\tau$-conjecture and imply no asymptotic complexity separation.
+The Shub--Smale $\tau$-conjecture posits that the number of distinct integer roots of a non-zero univariate polynomial $f \in \mathbb{Z}[x]$ is polynomially bounded in its constant-free straight-line program (SLP) complexity $\tau(f)$. While superlinear asymptotic lower bounds $z_{\max}(G) = \Omega(G^{2/\log_2 3}) \approx \Omega(G^{1.2619})$ and $\tilde{\Omega}(G^2)$ follow from division-free fast multipoint evaluation over $\mathbb{Z}[x]$, those constructions carry substantial constant overhead, leaving explicit finite-budget circuit engineering ($G \le 1024$) comparatively unexplored. We present an explicit degree-6 multi-fiber identity $F_{a,Y}(x) = x^2(x^2 - a)^2 - Y^2 = (x^2 - u^2)(x^2 - v^2)(x^2 - w^2)$ derived from Eisenstein norm representations $a = u^2 + uv + v^2$ in $\mathbb{Z}[\omega]$, together with the single-variable synthesis identity $Y = v(a - v^2)$, dyadic odd-part collision filtering, and deterministic shared constant-DAG synthesis. We analyze two scaling architectures over a curated set of Eisenstein norms: a monic constant-scaling template (fixed-$M$ density limit $6M/(3M+4)$, supremal $M \to \infty$ envelope $2.0$) achieving $155$ roots in $128$ gates ($1.2109$ roots/gate) and $1{,}669$ roots in $1{,}024$ gates ($1.6299$ roots/gate), and a non-monic \emph{dual $x$-scaling} template that scales $z_k = 4^k x^2$ instead of the $M$ fiber constants (fixed-$M$ limit $6M/(2M+4)$, supremal envelope $3.0$), achieving $182$ roots in $128$ gates ($1.4219$ roots/gate) and $2{,}250$ roots in $1{,}024$ gates ($2.1973$ roots/gate). Every reported witness is reparsed and re-certified from its serialized file via syntax validation, strict \texttt{MUL}-tree verification, and exact symbolic \texttt{BigInteger[]} leaf expansion proving $z(f) = \deg(f)$. These constructive lower bounds are fully compatible with the $\tau$-conjecture and imply no asymptotic complexity separation.
 \end{abstract}
 
 \section{Introduction}
 
-In 1995, Shub and Smale formulated the $\tau$-conjecture: there exists a universal constant $c > 0$ such that any non-zero polynomial $f \in \mathbb{Z}[x]$ computable by a constant-free straight-line program of length $\tau$ has at most $(1 + \tau)^c$ distinct integer roots~\cite{ShubSmale1995}. Three distinct complexity-theoretic connections motivate the problem: Shub and Smale proved that the $\tau$-conjecture implies $\mathrm{P}_{\mathbb{C}} \neq \mathrm{NP}_{\mathbb{C}}$ in the uniform complex Blum--Shub--Smale (BSS) model over $\mathbb{C}$ (where a machine may use finitely many fixed constants)~\cite{ShubSmale1995}; B\"urgisser proved that it implies the non-uniform constant-free algebraic separation $\mathrm{VP}^0 \neq \mathrm{VNP}^0$~\cite{Burgisser2009} (where the superscript $0$ restricts to constant-free circuits and is distinct from unrestricted $\mathrm{VP} \neq \mathrm{VNP}$); and Koiran introduced a separate real-root $\tau$-conjecture for structured sums of products of sparse polynomials targeting unrestricted non-uniform $\mathrm{VP} \neq \mathrm{VNP}$~\cite{Koiran2011}. The present note addresses exclusively integer roots of constant-free ring SLPs.
+In 1995, Shub and Smale formulated the $\tau$-conjecture: there exists a universal constant $c > 0$ such that any non-zero polynomial $f \in \mathbb{Z}[x]$ computable by a constant-free straight-line program of length $\tau$ has at most $(1 + \tau)^c$ distinct integer roots~\cite{ShubSmale1995} (see also Cheng~\cite{Cheng2004} for connections to the $\tau$-complexity of factorials). Three distinct complexity-theoretic connections motivate the problem: Shub and Smale proved that the $\tau$-conjecture implies $\mathrm{P}_{\mathbb{C}} \neq \mathrm{NP}_{\mathbb{C}}$ in the uniform complex Blum--Shub--Smale (BSS) model over $\mathbb{C}$ (where a machine may use finitely many fixed complex constants)~\cite{ShubSmale1995}; B\"urgisser proved that it implies the non-uniform constant-free algebraic separation $\mathrm{VP}^0 \neq \mathrm{VNP}^0$~\cite{Burgisser2009} (where the superscript $0$ restricts to constant-free circuits and is distinct from unrestricted $\mathrm{VP} \neq \mathrm{VNP}$); and Koiran introduced a separate real-root $\tau$-conjecture for structured sums of products of sparse polynomials $\sum_{i=1}^m \prod_{j=1}^k f_{ij}(x)$~\cite{Koiran2011}, which implies $\mathrm{VP}^0 \neq \mathrm{VNP}^0$ and, by subsequent work of Tavenas~\cite{Tavenas2015}, unrestricted $\mathrm{VP} \neq \mathrm{VNP}$. The present note addresses exclusively integer roots of constant-free ring SLPs.
 
-Asymptotically, superlinear lower bounds on the maximum number of distinct integer roots $z_{\max}(G)$ follow from division-free fast multipoint evaluation (FME) over the commutative ring $R = \mathbb{Z}[x]$~\cite{BorodinMoenck1974,Strassen1976,CantorKaltofen1991,Cheng2004} (detailed in Lemma~\ref{lem:fme} below), yielding $z_{\max}(G) = \Omega(G^{2/\log_2 3}) \approx \Omega(G^{1.2618})$ with Karatsuba multiplication and $z_{\max}(G) = \tilde{\Omega}(G^2)$ with Cantor--Kaltofen ring multiplication. However, fast multipoint evaluation carries high constant overhead, pushing the crossover gate budget $G^*$ where Karatsuba FME overtakes $3.0$ roots/gate well into the pre-asymptotic regime ($G^* \gtrsim 10^6$). At the opposite extreme, exhaustive enumeration has recently been reported through length $8$~\cite{BottomTau2026}.
+Asymptotically, superlinear lower bounds on the maximum number of distinct integer roots $z_{\max}(G)$ follow from division-free fast multipoint evaluation (FME) over the commutative ring $R = \mathbb{Z}[x]$~\cite{BorodinMoenck1974,Strassen1976,CantorKaltofen1991,vonZurGathenGerhard2013} (detailed in Lemma~\ref{lem:fme} below), yielding $z_{\max}(G) = \Omega(G^{2/\log_2 3}) \approx \Omega(G^{1.2619})$ with Karatsuba multiplication and $z_{\max}(G) = \tilde{\Omega}(G^2)$ with Cantor--Kaltofen ring multiplication. However, fast multipoint evaluation carries high constant overhead, pushing the crossover gate budget $G^*$ where Karatsuba FME overtakes $3.0$ roots/gate well into the pre-asymptotic regime (estimated at $G^* \gtrsim 10^6$). At the opposite extreme, exhaustive enumeration has recently been reported through length $8$~\cite{BottomTau2026}.
 
-This note maps explicit constructive lower bounds in the intermediate finite-budget regime $G \in \{8, \dots, 1024\}$, combining degree-6 Eisenstein norm fibers, shared multi-target constant-DAG synthesis~\cite{Knuth1997,Olivos1981}, and non-monic variable scaling. Our constructions establish verified lower bounds $z_{\max}(G) \ge R_{\mathrm{found}}(G)$; linear-density witnesses are entirely compatible with a polynomial upper bound and imply no asymptotic progress on the $\tau$-conjecture. Both the monic implementation and the dual $x$-scaling optimization were developed with AI assistance; Section~\ref{sec:provenance} provides a full provenance and reproducibility disclosure.
+This note maps explicit constructive lower bounds in the intermediate finite-budget regime $G \in \{8, \dots, 1024\}$, combining degree-6 Eisenstein norm fibers, shared multi-target constant-DAG synthesis~\cite{Knuth1997,Olivos1981,deMeloSvaiter1996}, and non-monic variable scaling. Our constructions establish verified lower bounds $z_{\max}(G) \ge R_{\mathrm{found}}(G)$; linear-density witnesses are entirely compatible with a polynomial upper bound and imply no asymptotic progress on the $\tau$-conjecture. Both the monic implementation and the dual $x$-scaling optimization were developed with AI assistance; Section~\ref{sec:provenance} provides a provenance and reproducibility disclosure.
 
 \section{Formal Model and Asymptotic Context}
 
@@ -63,27 +63,27 @@ z_{\max}(G) = \max \{ z(f) : f \in \mathbb{Z}[x] \setminus \{0\},\; \tau(f) \le 
 \]
 from the constructive lower bound $R_{\mathrm{found}}(G) = z(f_G) \le z_{\max}(G)$ realized by an explicit non-uniform witness $f_G$ of length at most $G$.
 
-The exhaustive census of Santiba\~nez-Leal~\cite{BottomTau2026} uses the expanded initial basis $\{-1, 0, 1, x\}$, which satisfies $z_{\max}^{\{1,x\}}(G) \le z_{\max}^{\{-1,0,1,x\}}(G)$ since every $\{1, x\}$-program is immediately valid in the expanded basis. Conditional on that census using the same unit-cost $\{+, -, \times\}$ and non-zero polynomial conventions, its report $z_{\max}^{\{-1,0,1,x\}}(8) = 6$ implies that our $8$-gate witness in Section~\ref{sec:fd} ($6$ distinct roots over $\{1, x\}$) attains exact optimality at $G = 8$.
+The exhaustive census of Santiba\~nez-Leal~\cite{BottomTau2026} uses the expanded initial basis $\{-1, 0, 1, x\}$, which satisfies $z_{\max}^{\{1,x\}}(G) \le z_{\max}^{\{-1,0,1,x\}}(G)$ since every $\{1, x\}$-program is immediately valid in the expanded basis. Conditional on that census using the same unit-cost $\{+, -, \times\}$ and non-zero polynomial conventions, its report $z_{\max}^{\{-1,0,1,x\}}(8) = 6$ implies that our $8$-gate witness in Section~\ref{sec:fd} ($6$ distinct roots over $\{1, x\}$) attains exact root-count optimality at budget $G = 8$.
 
 To situate our finite-budget witnesses against asymptotic lower bounds, we record the division-free multipoint evaluation bound over $R = \mathbb{Z}[x]$.
 
 \begin{lemma}[{Division-Free Multipoint Evaluation Over $\mathbb{Z}[x]$}]\label{lem:fme}
-For every power of two $m \ge 2$, the polynomial $\prod_{j=0}^{m^2-1}(x - j)$ ($m^2$ distinct integer roots) admits a constant-free ring SLP of length $G = O(m^{\log_2 3})$ using Karatsuba multiplication, yielding $z_{\max}(G) = \Omega(G^{2/\log_2 3}) \approx \Omega(G^{1.2618})$, and of length $G = O(m \log^2 m \log\log m)$ using Cantor--Kaltofen multiplication, yielding $z_{\max}(G) = \tilde{\Omega}(G^2)$.
+For every integer $m \ge 2$, the polynomial $\prod_{j=0}^{m^2-1}(x - j)$ ($m^2$ distinct integer roots) admits a constant-free ring SLP of length $G = O(m^{\log_2 3})$ using Karatsuba multiplication and of length $G = O(m \log^2 m \log\log m)$ using Cantor--Kaltofen multiplication. By monotonicity of $z_{\max}(G)$ (interpolating between consecutive integers $m$), it follows that $z_{\max}(G) = \Omega(G^{2/\log_2 3}) \approx \Omega(G^{1.2619})$ and $z_{\max}(G) = \tilde{\Omega}(G^2)$.
 \end{lemma}
 
 \begin{proof}
 Set $P(y) = \prod_{j=0}^{m-1}(y - j)$ and $y_k = x - km$ for $k = 0, \dots, m - 1$, so that $\prod_{k=0}^{m-1} P(y_k) = \prod_{j=0}^{m^2-1}(x - j)$. Representing each coefficient of a polynomial in $R[y]$ as a single SLP register over $R = \mathbb{Z}[x]$, every ring operation $\{+, -, \times\}$ in $R$ compiles $1$-for-$1$ into a single SLP gate. Building the integer constants $j \in \{0, \dots, m-1\}$ and the $m$ points $y_k = x - km$ takes $O(m)$ gates.
 
-Let $M(n)$ denote the ring-operation cost of multiplying two degree-$n$ polynomials in $R[y]$. Building $P(y)$ and the balanced monic subproduct tree of $\prod_{k=0}^{m-1}(y - y_k)$ performs $2^j$ products of degree $m / 2^{j+1}$ at level $j \in \{0, \dots, \log_2 m - 1\}$, costing $O\!\left(\sum_{j=0}^{\log_2 m - 1} 2^j M(m / 2^{j+1})\right)$ ring operations. To descend the remainder tree without divisions, consider any polynomial $F(y) \in R[y]$ of degree $d_F$ and any monic child $A(y) \in R[y]$ of degree $d_A \le d_F$, and set $q = d_F - d_A + 1$. Their reversals $A^*(t) = t^{d_A} A(1/t)$ and $F^*(t) = t^{d_F} F(1/t)$ satisfy $A^*(0) = 1 \in R$. Starting from $B_0(t) = 1$ (and synthesizing $2 = r_0 + r_0$ once in $1$ gate), Newton iteration
+Let $M(n)$ denote the ring-operation cost of multiplying two polynomials of degree at most $n$ in $R[y]$. Building $P(y)$ and the balanced monic subproduct tree of $\prod_{k=0}^{m-1}(y - y_k)$ (splitting intervals into sizes $\lfloor n/2 \rfloor$ and $\lceil n/2 \rceil$) performs at most $2^j$ products of degree at most $\lceil m / 2^{j+1} \rceil$ at depth $j \in \{0, \dots, \lceil \log_2 m \rceil - 1\}$, costing $O\!\left(\sum_{j=0}^{\lceil \log_2 m \rceil - 1} 2^j M(\lceil m / 2^{j+1} \rceil)\right)$ ring operations. To descend the remainder tree without divisions~\cite{BorodinMoenck1974,vonZurGathenGerhard2013}, consider at depth $j$ any intermediate polynomial $F(y) \in R[y]$ with fixed formal degree bound $D_F = \lceil m / 2^j \rceil - 1$ (so $\deg F \le D_F$, avoiding any data-dependent branching if leading coefficients cancel) and any monic child $A(y) \in R[y]$ of exact degree $d_A \le D_F$, and set $q = D_F - d_A + 1$. Their reversals $A^*(t) = t^{d_A} A(1/t)$ and $F^*(t) = t^{D_F} F(1/t)$ satisfy $A^*(0) = 1 \in R$ unconditionally. Starting from $B_0(t) = 1$ (and synthesizing $2 = r_0 + r_0$ once in $1$ gate), Newton iteration
 \[
 B_{s+1}(t) = B_s(t)\bigl(2 - A^*(t) B_s(t)\bigr) \bmod t^{2^{s+1}}
 \]
-uses only additions, subtractions, and multiplications in $R[t]$ to compute $B(t) \equiv (A^*(t))^{-1} \pmod{t^q}$ in $\sum_{2^s < q} O(M(2^s)) = O(M(q))$ operations. Since $F = QA + \mathrm{Rem}$ with $\deg \mathrm{Rem} < d_A$ implies $F^*(t) \equiv Q^*(t) A^*(t) \pmod{t^q}$, computing $Q^*(t) = F^*(t) B(t) \bmod t^q$, reversing to $Q(y)$, and forming $\mathrm{Rem}(y) = F(y) - Q(y)A(y)$ requires $O(M(d_F))$ ring operations. At tree level $j$, reducing $2^j$ polynomials of degree $< m / 2^j$ modulo two monic children of degree $m / 2^{j+1}$ each costs $2^j \cdot O(M(m / 2^{j+1}))$ operations, followed by $m - 1$ gates to multiply the $m$ degree-$0$ remainders $P(y_k) \in R$.
+uses only additions, subtractions, and multiplications in $R[t]$ to compute $B(t) \equiv (A^*(t))^{-1} \pmod{t^q}$ in $\sum_{2^s < q} O(M(2^s)) = O(M(q))$ operations. Since $F = QA + \mathrm{Rem}$ with $\deg \mathrm{Rem} < d_A$ implies $F^*(t) \equiv Q^*(t) A^*(t) \pmod{t^q}$ where $\deg Q \le D_F - d_A$, computing $Q^*(t) = F^*(t) B(t) \bmod t^q$, reversing to $Q(y)$, and forming $\mathrm{Rem}(y) = F(y) - Q(y)A(y)$ requires $O(M(D_F))$ ring operations. Summing over all levels $j$ costs $O\!\left(\sum_{j=0}^{\lceil \log_2 m \rceil - 1} 2^j M(\lceil m / 2^j \rceil)\right)$ operations, followed by $m - 1$ gates to multiply the $m$ degree-$0$ remainders $P(y_k) \in R$.
 
-For Karatsuba multiplication ($M_{\mathrm{K}}(n) = O(n^{\log_2 3})$), the tree sum is $O(m^{\log_2 3}) \sum_{j \ge 0} (2/3)^j = O(m^{\log_2 3})$, giving $G = O(m^{\log_2 3})$ and $z_{\max}(G) = \Omega(G^{2/\log_2 3})$. For Cantor--Kaltofen's division-free $O(n \log n \log\log n)$ multiplication over arbitrary commutative algebras~\cite{CantorKaltofen1991}, the small Chinese Remainder Theorem B\'ezout integers depend only on transform lengths and are synthesized once from $r_0 = 1$ in $O(\log m)$ constant-free gates per level, giving $G = O(m \log^2 m \log\log m)$ and $z_{\max}(G) = \tilde{\Omega}(G^2)$.
+For Karatsuba multiplication ($M_{\mathrm{K}}(n) = O(n^{\log_2 3})$), the tree sum is $O(m^{\log_2 3}) \sum_{j \ge 0} (2/3)^j = O(m^{\log_2 3})$, giving $G = O(m^{\log_2 3})$. For Cantor--Kaltofen's division-free polynomial multiplication over arbitrary commutative algebras~\cite{CantorKaltofen1991}, multiplying degree-$n$ polynomials in $R[y]$ uses $O(n \log n)$ multiplications and $O(n \log n \log\log n)$ additions/subtractions in $R$; its $O(\log m)$-bit Chinese Remainder Theorem B\'ezout constants are synthesized once from $r_0 = 1$ in $O(\log m)$ gates and applied via $1$ multiplication gate each, yielding $G = O(m \log^2 m \log\log m)$.
 \end{proof}
 
-Despite its superior asymptotics, FME incurs large constant overhead at $G \le 1024$. Even with a hybrid Karatsuba cutoff switching to optimal schoolbook multiplication ($2n^2 - 2n + 1$ ops) at $n \le 4$ ($T(4) = 25$, $T(n) = 3T(n/2) + 4n - 4$), a single length-$32$ polynomial product costs $T(32) = 1{,}231$ ring operations---already exceeding $G = 1024$ before accounting for the subproduct tree, Newton inversions, and remainder tree required to reach $m = 48$ ($m^2 = 2{,}304 > 2{,}250$ roots). Estimating $G \ge c_{\mathrm{FME}} m^{\log_2 3}$ with $c_{\mathrm{FME}} \gtrsim 10$ places the crossover where Karatsuba FME surpasses $3.0$ roots/gate at $m \gtrsim 3{,}600$ ($G^* \gtrsim 10^6$).
+Despite its superior asymptotics, FME incurs large constant overhead at $G \le 1024$. Even with a hybrid Karatsuba cutoff switching to optimal schoolbook multiplication ($2n^2 - 2n + 1$ ops for length-$n$ coefficient arrays) at $n \le 4$ ($T(4) = 25$, $T(n) = 3T(n/2) + 4n - 4$), a single length-$32$ polynomial product costs $T(32) = 1{,}231$ ring operations (exceeding $G = 1024$ before accounting for the subproduct tree, Newton inversions, and remainder tree required to surpass $2{,}250$ roots at $m = 48$, where top-level factors have length $25$ with $T(24) = 755$ and $m = 64$ requires length-$33$ products). As an engineering estimate, writing $G \ge c_{\mathrm{FME}} m^{\log_2 3}$ with $c_{\mathrm{FME}} \gtrsim 10$ places the crossover where Karatsuba FME surpasses $3.0$ roots/gate around $m \gtrsim 3{,}600$ ($G^* \gtrsim 10^6$).
 
 \section{Algebraic Constructions}
 
@@ -94,25 +94,25 @@ A denser degree-2 family uses $Q(x) = x(x - 1)$. For any integer $k \ge 0$, the 
 \[
 \mathrm{step}_k = \mathrm{step}_{k-1} + 2, \qquad F_k(x) = F_{k-1}(x) - \mathrm{step}_k, \qquad P_k(x) = P_{k-1}(x) \cdot F_k(x).
 \]
-For $G = 8$, this produces $f_8(x) = Q(x)(Q(x)-2)(Q(x)-6)$ with $z(f_8) = 6$ distinct roots $\{-2, -1, 0, 1, 2, 3\}$:
+Thus $n + 1$ levels ($k = 0, \dots, n$) use $G = 3n + 2$ gates for $R = 2n + 2$ roots, giving limiting density $2/3 \approx 0.6667$ roots/gate. For $G = 8$ ($n = 2$), this produces $f_8(x) = Q(x)(Q(x)-2)(Q(x)-6)$ with $z(f_8) = 6$ distinct roots $\{-2, -1, 0, 1, 2, 3\}$:
 \begin{align*}
 r_2 &= r_0 + r_0 \;\; (2), & r_3 &= r_1 - r_0 \;\; (x-1), & r_4 &= r_1 \cdot r_3 \;\; (Q), & r_5 &= r_4 - r_2 \;\; (Q-2), \\
 r_6 &= r_4 \cdot r_5, & r_7 &= r_2 + r_2 \;\; (4), & r_8 &= r_5 - r_7 \;\; (Q-6), & r_9 &= r_6 \cdot r_8.
 \end{align*}
-When $2$ slack gates remain after a final step with $k \ge 2$, the existing register $\mathrm{step}_k = 2k$ is reused to append $(x - 2k)$ in $2$ gates; $k \ge 2$ guarantees $2k > k + 1$, preventing root collision. Asymptotically, this family achieves $2/3 \approx 0.6667$ roots/gate.
+When $2$ slack gates remain after a final step with $k \ge 2$, the existing register $\mathrm{step}_k = 2k$ is reused to append $(x - 2k)$ in $2$ gates; $k \ge 2$ guarantees $2k > k + 1$, preventing root collision.
 
 \subsection{Monic Gaussian Norm Fibers in \texorpdfstring{$\mathbb{Z}[i]$}{Z[i]} (\texorpdfstring{$d = 4$}{d = 4})}
 For an integer $a > 0$ admitting representations $2a = u^2 + v^2$ with $u > v > 0$, parity forces $u \equiv v \pmod 2$, so the shift $\Delta = (u^2 - v^2)/2$ is always an integer. The degree-4 level-set polynomial
 \[
 G_{a,\Delta}(x) = (x^2 - a)^2 - \Delta^2 = (x^2 - u^2)(x^2 - v^2)
 \]
-vanishes at four distinct integer roots $\{\pm u, \pm v\}$. As an unoptimized intermediate baseline (reflecting the Wave~3/4 evolutionary checkpoint prior to constant-DAG sharing and dual $x$-scaling), our monic Gaussian generator tests $a \in \{325, 5525\}$ using binary addition chains and scales $(a_k, \Delta_{j,k}^2) = (4^k a, 16^k \Delta_j^2)$, computing $Q_k(x) = (x^2 - a_k)^2$ in $c_0 = 3$ shared gates per step ($1$ gate for $a_k = 4a_{k-1}$ plus $2$ gates for $(x^2 - a_k)^2$ from cached $x^2$) and $3$ gates per fiber, yielding fixed-$M$ density $4M/(3M + 3) < 4/3$. (Applying Algorithm~\ref{alg:dag} and dual $x$-scaling to $d = 4$ with $c_0 = 3$ would lift its envelope to $4M/(2M + 3) \to 2.0$, still below the $d = 6$ Eisenstein envelope $3.0$.)
+vanishes at four distinct integer roots $\{\pm u, \pm v\}$. As an unoptimized intermediate baseline (without shared constant-DAG synthesis or dual $x$-scaling), our monic Gaussian generator tests $a \in \{325, 5525\}$ using binary addition chains and greedily filters odd-part-disjoint pairs ($M = 3$ for $a = 325$, $M = 6$ for $a = 5525$). It scales $(a_k, \Delta_{j,k}^2) = (4^k a, 16^k \Delta_j^2)$, computing $Q_k(x) = (x^2 - a_k)^2$ in $c_0 = 3$ shared gates per step ($1$ gate for $a_k = 4a_{k-1}$ plus $2$ gates for $(x^2 - a_k)^2$ from cached $x^2$) and $3$ gates per fiber, yielding fixed-$M$ density $4M/(3M + 3) < 4/3$ (with $a = 325$ winning at $G = 256$ and $a = 5525$ winning at $G \in \{512, 1024\}$).
 
 \subsection{Eisenstein Norm Fibers in \texorpdfstring{$\mathbb{Z}[\omega]$}{Z[omega]} (\texorpdfstring{$d = 6$}{d = 6})}
 Let $\omega = e^{2\pi i / 3}$ satisfy $\omega^2 + \omega + 1 = 0$. In the unique factorization domain $\mathbb{Z}[\omega]$, the norm of $u - v\omega$ is $N(u - v\omega) = u^2 + uv + v^2$.
 
 \begin{lemma}[Canonical Eisenstein Representations]\label{lem:count}
-Let $a = \prod_{i=1}^k p_i^{e_i}$ be a product of distinct rational primes $p_i \equiv 1 \pmod 3$ with exponents $e_i \ge 1$, and let $P = \prod_{i=1}^k (e_i + 1)$. The number of canonical representations $a = u^2 + uv + v^2$ with integers $u > v > 0$ is
+Let $a = \prod_{i=1}^k p_i^{e_i}$ be a positive integer whose rational prime factors are all split primes $p_i \equiv 1 \pmod 3$ with exponents $e_i \ge 1$, and let $P = \prod_{i=1}^k (e_i + 1)$. The number of canonical representations $a = u^2 + uv + v^2$ with integers $u > v > 0$ is
 \[
 N_{\mathrm{can}}(a) = \begin{cases}
 P / 2 & \text{if at least one } e_i \text{ is odd (i.e., } a \text{ is not a square)}, \\
@@ -123,11 +123,11 @@ In particular, if $a$ is squarefree ($e_i = 1$), then $N_{\mathrm{can}}(a) = 2^{
 \end{lemma}
 
 \begin{proof}
-Each prime $p_i \equiv 1 \pmod 3$ splits in $\mathbb{Z}[\omega]$ as $p_i = \pi_i \bar{\pi}_i$ into two non-associate conjugate Eisenstein primes. Up to the $6$ units $U = \{\pm 1, \pm \omega, \pm \omega^2\}$, elements $\alpha \in \mathbb{Z}[\omega]$ of norm $a$ correspond bijectively to the $P = \prod_{i=1}^k (e_i + 1)$ factorizations $\alpha = \prod_{i=1}^k \pi_i^{e_i - m_i} \bar{\pi}_i^{m_i}$ with $0 \le m_i \le e_i$. Because the $6$ units rotate $\mathbb{C} \setminus \{0\}$ by multiples of $\pi/3$, every unit-class contains a unique representative $u - v\omega$ in the half-open sector $(-\pi/3, 0]$ (i.e., $u > 0, v \ge 0$). Since $3 = N(1 - \omega) \nmid a$, the bisector $u = v$ never occurs. Complex conjugation acts on the $P$ unit-classes by $m_i \mapsto e_i - m_i$; a unit-class is fixed if and only if $m_i = e_i / 2$ for every $i$, which occurs precisely when $a$ is a square and produces the excluded boundary representative $\sqrt{a}$ ($v = 0$). On the remaining non-fixed unit-classes ($u > 0, v > 0, u \neq v$), composing complex conjugation with multiplication by the unit $-\omega$ sends
+Each prime $p_i \equiv 1 \pmod 3$ splits in $\mathbb{Z}[\omega]$ as $p_i = \pi_i \bar{\pi}_i$ into two non-associate conjugate Eisenstein primes. Up to the $6$ units $U = \{\pm 1, \pm \omega, \pm \omega^2\}$, elements $\alpha \in \mathbb{Z}[\omega]$ of norm $a$ correspond bijectively to the $P = \prod_{i=1}^k (e_i + 1)$ factorizations $\alpha = \prod_{i=1}^k \pi_i^{e_i - m_i} \bar{\pi}_i^{m_i}$ with $0 \le m_i \le e_i$. Because $-\omega^2 = e^{\pi i / 3}$ generates $U$, multiplication by $U$ partitions $\mathbb{C} \setminus \{0\}$ into six half-open angular sectors of width $\pi/3$; hence every unit-class contains a unique representative $u - v\omega = (u - v/2) - i(v\sqrt{3}/2)$ in the sector $(-\pi/3, 0]$, characterized by $u > 0$ and $v \ge 0$. Since $3 = N(1 - \omega) \nmid a$, the bisector $u = v$ never occurs. Complex conjugation acts on the $P$ unit-classes by $m_i \mapsto e_i - m_i$; a unit-class is fixed if and only if $m_i = e_i / 2$ for every $i$, which occurs precisely when $a$ is a square and produces the excluded boundary representative $\sqrt{a}$ ($v = 0$). On the remaining non-fixed unit-classes ($u > 0, v > 0, u \neq v$), composing complex conjugation with multiplication by the unit $-\omega$ sends
 \[
 u - v\omega \;\longmapsto\; (-\omega)(u - v\bar{\omega}) = -u\omega + v\omega\bar{\omega} = v - u\omega,
 \]
-pairing each conjugate orbit of $12$ elements under $U \times \{\mathrm{id}, \mathrm{conj}\}$ by swapping $(u, v) \leftrightarrow (v, u)$ and selecting a unique canonical representative with $u > v > 0$.
+pairing each $12$-element orbit under $U \times \{\mathrm{id}, \mathrm{conj}\}$ by swapping $(u, v) \leftrightarrow (v, u)$ and selecting a unique canonical representative with $u > v > 0$.
 \end{proof}
 
 \begin{proposition}[Eisenstein Fiber Identity]\label{prop:eisenstein}
@@ -146,7 +146,7 @@ Let $u, v \in \mathbb{Z}$ satisfy $u > v > 0$, and set $w = u + v$, $a = u^2 + u
 First, $v(a - v^2) = v(u^2 + uv) = uv(u + v) = uvw = Y$. Second, since $u + v + (-w) = 0$, $uv - uw - vw = -(u^2 + uv + v^2) = -a$, and $uv(-w) = -Y$, Vieta's formulas give $(x - u)(x - v)(x + w) = x^3 - ax + Y$ and $(x + u)(x + v)(x - w) = x^3 - ax - Y$. Multiplying the two cubics yields $(x^3 - ax)^2 - Y^2 = (x^2 - u^2)(x^2 - v^2)(x^2 - w^2)$, whose six roots are distinct because $0 < v < u < w$.
 \end{proof}
 
-A hand-checkable single-scale ($K = 1$) $36$-gate Taxicab ($a = 1729$) illustration of Proposition~\ref{prop:eisenstein} with GCD-factored constant sharing appears in Appendix~\ref{app:taxicab}.
+Computationally, $Y = v(a - v^2)$ is the centerpiece of our synthesis pipeline: once $a$ is built, each additional fiber requires synthesizing only its smallest coordinate $v$ rather than $u$, $w$, and $uvw$ separately. A hand-checkable single-scale ($K = 1$) $36$-gate Taxicab ($a = 1729$) constant-DAG example appears in Appendix~\ref{app:taxicab}.
 
 \section{Collision Elimination, Scaling Architectures, and Constant-DAG Synthesis}
 
@@ -154,33 +154,33 @@ A hand-checkable single-scale ($K = 1$) $36$-gate Taxicab ($a = 1729$) illustrat
 To scale a base set of $M$ Eisenstein fibers by powers of $S = 2$, we map $(a, B_j) \mapsto (a_k, B_{j,k}) = (4^k a, 64^k B_j)$ where $B_j = Y_j^2$, scaling every root $r$ to $2^k r$.
 
 \begin{proposition}[Odd-Part Disjointness]\label{prop:odd}
-Let $\mathrm{odd}(n) = n / 2^{\nu_2(n)}$ denote the odd part of a positive integer $n$, and let $\mathcal{F} = \{f_1, \dots, f_M\}$ be Eisenstein fibers with positive root triples $R(f_i) = \{u_i, v_i, w_i\}$. The scaled root sets $S_{i,k} = \{\pm 2^k r : r \in R(f_i)\}$ are pairwise disjoint across all $(i, k) \in \{1, \dots, M\} \times \mathbb{Z}_{\ge 0}$ if and only if the map $(i, r) \mapsto \mathrm{odd}(r)$ is injective on the disjoint union $\bigsqcup_{i=1}^M R(f_i)$.
+Let $\mathrm{odd}(n) = n / 2^{\nu_2(n)}$ denote the odd part of a positive integer $n$, and let $\mathcal{F} = \{f_1, \dots, f_M\}$ be Eisenstein fibers with positive root-magnitude triples $R(f_i) = (u_i, v_i, w_i)$. The scaled root sets $S_{i,k} = \{\pm 2^k r : r \in R(f_i)\}$ are pairwise disjoint across all $(i, k) \in \{1, \dots, M\} \times \mathbb{Z}_{\ge 0}$ if and only if the map $(i, r) \mapsto \mathrm{odd}(r)$ is injective across all distinct labeled root occurrences $(i, r)$ in the disjoint union $\bigsqcup_{i=1}^M R(f_i)$.
 \end{proposition}
 
 \begin{proof}
-By unique decomposition $n = 2^{\nu_2(n)}\mathrm{odd}(n)$, there exist $k_1, k_2 \ge 0$ with $2^{k_1} r_1 = 2^{k_2} r_2$ if and only if $\mathrm{odd}(r_1) = \mathrm{odd}(r_2)$. If $(i_1, r_1) \neq (i_2, r_2)$ share an odd part, then choosing $k_1, k_2 \ge 0$ with $k_1 + \nu_2(r_1) = k_2 + \nu_2(r_2)$ gives a collision $2^{k_1} r_1 = 2^{k_2} r_2 \in S_{i_1, k_1} \cap S_{i_2, k_2}$ (and if $i_1 = i_2$, then $r_1 \neq r_2$ forces $\nu_2(r_1) \neq \nu_2(r_2)$, hence $k_1 \neq k_2$). Conversely, injectivity precludes all positive collisions, and positivity precludes signed or zero collisions.
+By unique decomposition $n = 2^{\nu_2(n)}\mathrm{odd}(n)$, there exist $k_1, k_2 \ge 0$ with $2^{k_1} r_1 = 2^{k_2} r_2$ if and only if $\mathrm{odd}(r_1) = \mathrm{odd}(r_2)$. If distinct labeled occurrences $(i_1, r_1) \neq (i_2, r_2)$ share an odd part, then choosing $k_1, k_2 \ge 0$ with $k_1 + \nu_2(r_1) = k_2 + \nu_2(r_2)$ gives a collision $2^{k_1} r_1 = 2^{k_2} r_2 \in S_{i_1, k_1} \cap S_{i_2, k_2}$ (and if $i_1 = i_2$, then $r_1 \neq r_2$ forces $\nu_2(r_1) \neq \nu_2(r_2)$, hence $k_1 \neq k_2$). Conversely, injectivity precludes all positive collisions, and positivity precludes signed or zero collisions.
 \end{proof}
 
-For a finite scaling horizon $0 \le k \le K$, the collision condition is $\mathrm{odd}(r_1) = \mathrm{odd}(r_2)$ and $|\nu_2(r_1) - \nu_2(r_2)| \le K$; enforcing global injectivity of $\mathrm{odd}(\cdot)$ is a conservative pruning strategy. More generally, for any prime scale $S = p$, global collision-freedom holds if and only if the $p$-free parts $r / p^{\nu_p(r)}$ are pairwise distinct on $\bigsqcup_{i=1}^M R(f_i)$ (for instance, $S = 7$ avoids both dyadic collisions in the $a = 1729$ Taxicab base). Our generator fixes $S = 2$ because $S^2 = 4$ is already present in the constant spine and base-$2$ scaling keeps all tracked integer roots $2^k r$ (with $r < \sqrt{4a/3}$) inside signed $64$-bit \texttt{long} variables in the Java search harness through $K \approx 46$ steps (note that the SLP coefficients $a_0, B_{0,j}$ themselves exceed $2^{300}$ and are evaluated in arbitrary-precision \texttt{BigInteger} during certification); exploring odd prime scales $S \in \{3, 5, 7\}$ with \texttt{BigInteger} root tracking is a natural extension.
+For a finite scaling horizon $0 \le k \le K$, the collision condition is $\mathrm{odd}(r_1) = \mathrm{odd}(r_2)$ and $|\nu_2(r_1) - \nu_2(r_2)| \le K$; enforcing global injectivity of $\mathrm{odd}(\cdot)$ is a conservative pruning strategy. More generally, for any prime scale $S = p$, global collision-freedom holds if and only if the $p$-free parts $r / p^{\nu_p(r)}$ are pairwise distinct on $\bigsqcup_{i=1}^M R(f_i)$. Our generator fixes $S = 2$ because $S^2 = 4$ is already present in the constant spine and base-$2$ scaling keeps all tracked integer roots $2^k r$ (with $r < \sqrt{4a/3}$) inside signed $64$-bit \texttt{long} variables in the Java search harness through $K \approx 46$ steps (note that the SLP coefficients $a_0, B_{0,j}$ themselves exceed $2^{300}$ and are evaluated in arbitrary-precision \texttt{BigInteger} during certification).
 
-Given all canonical fibers of $a$, we discard internally colliding fibers, construct the conflict graph $\mathcal{G}_a = (V, E)$ with $(i, j) \in E$ iff $\mathrm{odd}(R(f_i)) \cap \mathrm{odd}(R(f_j)) \neq \emptyset$, and run a bitmask depth-first branch-and-bound MIS solver (capped at $|V| \le 60$ and $25{,}000$ recursive calls) that branches include-first and prunes whenever $|\mathrm{cur}| + (|V| - i) \le \mathrm{best}$. On both our $G = 128$ witnesses ($a = 12{,}103$, $|V| = 6$, $|E| = 1$) and both our $G = 1024$ witnesses ($a = 105{,}469$ and $a = 53{,}599$, $|V| = 8$, $|E| = 0$), the solver terminated in $12$ and $17$ recursive calls respectively (on an $8$-vertex edgeless graph, $9$ calls descend to the all-include leaf and $8$ exclude-branch calls are immediately pruned), proving maximum independent-set cardinality on those conflict graphs. Maximum cardinality on $\mathcal{G}_a$ does not by itself imply global gate-budget optimality across all norms or SLPs.
+In our finite curated experiments, after discarding internally colliding fibers of $a$, we construct the conflict graph $\mathcal{G}_a = (V, E)$ with $(i, j) \in E$ iff $\mathrm{odd}(R(f_i)) \cap \mathrm{odd}(R(f_j)) \neq \emptyset$, and run a bounded bitmask depth-first branch-and-bound MIS solver (capped at $|V| \le 60$ and $25{,}000$ recursive calls) that branches include-first and prunes whenever $|\mathrm{cur}| + (|V| - i) \le \mathrm{best}$. On both our $G = 128$ witnesses ($a = 12{,}103$, $|V| = 6$, $|E| = 1$) and both our $G = 1024$ witnesses ($a = 105{,}469$ and $a = 53{,}599$, $|V| = 8$, $|E| = 0$), the solver terminated in $12$ and $17$ recursive calls respectively (on an $8$-vertex edgeless graph, $9$ calls descend to the all-include leaf and $8$ exclude-branch calls are immediately pruned), proving maximum independent-set cardinality on those conflict graphs. Maximum cardinality on $\mathcal{G}_a$ does not by itself imply global gate-budget optimality across all norms or SLPs.
 
 \subsection{Monic Constant-Scaling vs. Dual \texorpdfstring{$x$}{x}-Scaling Architectures}
 In both Eisenstein ($d = 6$) architectures, let $C_{\mathrm{init}}$ denote the complete upfront gate count, \emph{explicitly including} $x^2 = r_1 \cdot r_1$, the scaling constants, $a$, and all $M$ base squares $B_j = Y_j^2$ (and in the dual architecture, $4^E, 64^E, a_0, B_{0,j}$). Because $x^2$ is already cached in $C_{\mathrm{init}}$, step $k = 0$ costs $2M + 2$ gates ($3$ gates for $Q_0$, $M$ subtractions, and $M - 1$ product multiplications).
 
 \begin{theorem}[Scaling Architectures and Gate Ledgers]\label{thm:scaling}
-Let $\mathcal{F} = \{f_1, \dots, f_M\}$ be odd-part-disjoint Eisenstein fibers of $a$ with $B_j = Y_j^2$, and let $K \ge 1$ be the number of full scaling steps and $0 \le p < M$ be the number of fibers in an optional partial final step.
+Let $\mathcal{F} = \{f_1, \dots, f_M\}$ ($M \ge 1$) be odd-part-disjoint Eisenstein fibers of $a$ with $B_j = Y_j^2$, and let $K \ge 1$ be the number of full scaling steps and $0 \le p < M$ be the number of fibers in an optional partial final step at index $k = K$.
 \begin{enumerate}
     \item \textbf{Monic Constant-Scaling:} Updating $(a_k, B_{j,k}) = (4 a_{k-1}, 64 B_{j,k-1})$ and forming $Q_k(x) = x^2(x^2 - a_k)^2$ from cached $x^2$ ($c_0 = 4$ shared gates: $1$ for $a_k$ and $3$ for $Q_k$) plus $3$ gates per fiber produces a monic polynomial of degree $6(MK + p)$ with $6(MK + p)$ distinct integer roots in
     \[
     G_{\mathrm{monic}} = C_{\mathrm{init}} + (2M + 2) + (K - 1)(3M + 4) + \mathbf{1}_{p > 0}(4 + 3p)
     \]
     gates. For fixed $M$, $\lim_{K \to \infty} R / G_{\mathrm{monic}} = 6M / (3M + 4) < 2$.
-    \item \textbf{Dual $x$-Scaling:} Choose a target scaling exponent $E \ge K - 1 + \mathbf{1}_{p > 0}$, precompute $4^E$ via repeated squaring, $64^E = (4^E)^3$ ($2$ gates), $a_0 = 4^E a$ ($1$ gate), and $B_{0,j} = 64^E B_j$ ($M$ gates) inside $C_{\mathrm{init}}$. For each step $0 \le k \le K - 1 + \mathbf{1}_{p > 0}$, track $z_k = 4^k x^2$ via $z_k = 4 z_{k-1}$ ($1$ gate for $k \ge 1$), compute $Q_k(x) = z_k(z_k - a_0)^2$ ($3$ gates), and form $F_{k,j}(x) = Q_k(x) - B_{0,j}$ ($1$ gate) and multiply into the product ($1$ gate). This yields a non-zero polynomial (step-$k$ leading term $64^k x^6$) of degree $6(MK + p)$ with $6(MK + p)$ distinct integer roots (enumerating scales $2^{E - k}$ in reverse order) in
+    \item \textbf{Dual $x$-Scaling:} Choose a target scaling exponent $E \ge \max(1, K - 1 + \mathbf{1}_{p > 0})$, precompute $4^E$ via repeated squaring, $64^E = (4^E)^3$ ($2$ gates), $a_0 = 4^E a$ ($1$ gate), and $B_{0,j} = 64^E B_j$ ($M$ gates) inside $C_{\mathrm{init}}$ (an $O(\log E) + O(M)$ overhead). For each step $0 \le k \le K - 1 + \mathbf{1}_{p > 0}$, track $z_k = 4^k x^2$ via $z_k = 4 z_{k-1}$ ($1$ gate for $k \ge 1$), compute $Q_k(x) = z_k(z_k - a_0)^2$ ($3$ gates), and form $F_{k,j}(x) = Q_k(x) - B_{0,j}$ ($1$ gate) and multiply into the product ($1$ gate). This yields a non-zero polynomial (each step-$k$ fiber $F_{k,j}$ has leading term $64^k x^6$) of degree $6(MK + p)$ with $6(MK + p)$ distinct integer roots (enumerating scales $2^{E - k}$ in reverse order) in
     \[
     G_{\mathrm{dual}} = C_{\mathrm{init}} + (2M + 2) + (K - 1)(2M + 4) + \mathbf{1}_{p > 0}(4 + 2p)
     \]
-    gates. For fixed $M$, $\lim_{K \to \infty} R / G_{\mathrm{dual}} = 6M / (2M + 4) < 3$.
+    gates. For fixed $M$ (with $E = K - 1 + \mathbf{1}_{p > 0}$), $\lim_{K \to \infty} R / G_{\mathrm{dual}} = 6M / (2M + 4) < 3$.
 \end{enumerate}
 \end{theorem}
 
@@ -193,10 +193,10 @@ Each $F_{k,j}$ has degree $6$ with leading coefficient $64^k \neq 0$, and distin
 \end{proof}
 
 \subsection{Asymptotic Template Envelopes Under Growing \texorpdfstring{$M$}{M}}
-The values $d/3 = 2$ and $d/2 = 3$ are supremal template envelopes as $M \to \infty$ (not universal upper bounds on $z_{\max}(G)$). We prove constructively that both envelopes are attained in the limit when $M$ grows slowly with $G$.
+The values $d/3 = 2$ and $d/2 = 3$ are supremal template envelopes as $M \to \infty$ (not universal upper bounds on $z_{\max}(G)$). We prove that both envelopes are approached in the limit when $M$ grows slowly with $G$. (Here "constructive" means an explicit, deterministic non-uniform family; because Tier~4 below uses trial division up to $\sqrt{v}$, we do not claim polynomial bit-complexity in $\log G$.)
 
-\begin{proposition}[Constructive Achievability of Template Envelopes]\label{prop:envelope}
-For all sufficiently large $G$ (so that $M(G) = \lfloor G^{1/3} \rfloor \ge 2$), there exists a deterministic constructive family of squarefree Eisenstein norms $a(G)$ and greedy odd-part-disjoint fiber subsets of size $M(G)$ whose monic constant-scaling and dual $x$-scaling SLPs (with zero slack gates) achieve root counts $R_{\mathrm{tmpl}}^{\mathrm{monic}}(G)$ and $R_{\mathrm{tmpl}}^{\mathrm{dual}}(G)$ satisfying
+\begin{proposition}[Achievability of Template Envelopes]\label{prop:envelope}
+For all sufficiently large $G$ (so that $M(G) = \lfloor G^{1/3} \rfloor \ge 2$ and $K = \lfloor (G - C_{\max}(G)) / (c_{\mathrm{fib}} M + 4) \rfloor \ge 1$ below), there exists an explicit deterministic family of squarefree Eisenstein norms $a(G)$ and greedy odd-part-disjoint fiber subsets of size $M(G)$ whose monic constant-scaling and dual $x$-scaling SLPs (with zero slack gates) achieve root counts $R_{\mathrm{tmpl}}^{\mathrm{monic}}(G)$ and $R_{\mathrm{tmpl}}^{\mathrm{dual}}(G)$ satisfying
 \[
 \lim_{G \to \infty} \frac{R_{\mathrm{tmpl}}^{\mathrm{monic}}(G)}{G} = 2, \qquad
 \lim_{G \to \infty} \frac{R_{\mathrm{tmpl}}^{\mathrm{dual}}(G)}{G} = 3.
@@ -206,9 +206,9 @@ For all sufficiently large $G$ (so that $M(G) = \lfloor G^{1/3} \rfloor \ge 2$),
 \begin{proof}
 Let $p_1 < \dots < p_k$ be the first $k$ primes congruent to $1 \pmod 3$, and set $a = \prod_{i=1}^k p_i$. By the prime number theorem in arithmetic progressions, $p_k = O(k \log k)$ and $\log_2 a = O(k \log k)$. For every canonical fiber $a = u^2 + uv + v^2$ ($u > v > 0$, $w = u + v$), we have $4a - 3w^2 = (u - v)^2 > 0$, so $0 < v < u < w < \sqrt{4a/3}$. Fixing any integer $r > 0$, setting $u = r$, $v = r$, or $u + v = r$ yields three quadratics ($v^2 + rv + r^2 - a = 0$, $u^2 + ru + r^2 - a = 0$, and $t^2 - rt + r^2 - a = 0$), each having at most one solution with $u > v > 0$; thus each integer $r$ lies in at most $3$ canonical fibers. Each odd part $o$ has at most $L = \lfloor \frac{1}{2}\log_2(4a/3) \rfloor + 1 = O(\log a)$ multiples $2^t o < \sqrt{4a/3}$, so each odd part appears in at most $3L$ fibers. If a fiber collides internally, the shared odd part $o$ divides two of $\{u, v, u + v\}$ and hence divides both $u$ and $v$, forcing $o^2 \mid a$; since $a$ is squarefree, $o = 1$, so at most $3L$ of the $2^{k-1}$ canonical fibers collide internally. Thus $|V(\mathcal{G}_a)| \ge 2^{k-1} - 3L$ and $\Delta(\mathcal{G}_a) \le 3(3L - 1) < 9L$.
 
-Choose the minimal $k$ such that the deterministic greedy independent-set lower bound satisfies $(2^{k-1} - 3L)/(9L + 1) \ge M$. Repeatedly selecting the first remaining vertex of $\mathcal{G}_a$ and deleting its neighbors deterministically produces an odd-part-disjoint subset of at least $M$ fibers (of which we take the first $M$), with $k = \log_2 M + O(\log\log M)$ and $\log_2 a = O(\log M \log\log M)$. Using binary addition chains and $Y_j = v_j(a - v_j^2)$, synthesizing $x^2, 2, 4, a$, all $v_j$, and all $B_j = Y_j^2$ costs $C_{\mathrm{base}}(M) = O(M \log a) = O(M \log M \log\log M)$ gates. For the dual template with any $E \le G$, precomputing $4^E, 64^E, a_0, B_{0,j}$ adds at most $2\lfloor \log_2 G \rfloor + M + 3$ gates, giving a uniform initialization bound $C_{\max}(G) = O(M \log M \log\log M + \log G) = o(G)$ for $M = \lfloor G^{1/3} \rfloor$.
+Choose the minimal $k$ such that the deterministic greedy independent-set lower bound satisfies $(2^{k-1} - 3L)/(9L + 1) \ge M$. Ordering the valid vertices of $\mathcal{G}_a$ by increasing $(v_i, u_i)$ and repeatedly selecting the first remaining non-neighbor deterministically produces an odd-part-disjoint subset of at least $M$ fibers (of which we take the first $M$), with $k = \log_2 M + O(\log\log M)$ and $\log_2 a = O(\log M \log\log M)$. Using binary addition chains and $Y_j = v_j(a - v_j^2)$, synthesizing $x^2, 2, 4, 64, a$, all $v_j$, and all $B_j = Y_j^2$ costs $C_{\mathrm{base}}(M) = O(M \log a) = O(M \log M \log\log M)$ gates. For the dual template with any $E \le G$, precomputing $4^E, 64^E, a_0, B_{0,j}$ adds at most $2\lfloor \log_2 G \rfloor + M + 3$ gates, giving a uniform initialization bound $C_{\max}(G) = O(M \log M \log\log M + \log G) = o(G)$ for $M = \lfloor G^{1/3} \rfloor$.
 
-Set $c_{\mathrm{fib}} = 3$ (monic) or $c_{\mathrm{fib}} = 2$ (dual), $p = 0$, and $K = \lfloor (G - C_{\max}(G)) / (c_{\mathrm{fib}} M + 4) \rfloor$ (with $E = K - 1 \le G$ in the dual case). Because $2M + 2 \le c_{\mathrm{fib}} M + 4$, Theorem~\ref{thm:scaling} gives $G_{\mathrm{tmpl}} \le C_{\max}(G) + K(c_{\mathrm{fib}} M + 4) \le G$. Since $K \ge \frac{G - C_{\max}(G)}{c_{\mathrm{fib}} M + 4} - 1$, we obtain the lower bound
+Set $c_{\mathrm{fib}} = 3$ (monic) or $c_{\mathrm{fib}} = 2$ (dual), $p = 0$, and $K = \lfloor (G - C_{\max}(G)) / (c_{\mathrm{fib}} M + 4) \rfloor$ (with $E = \max(1, K - 1) \le G$ in the dual case). Because $2M + 2 \le c_{\mathrm{fib}} M + 4$, Theorem~\ref{thm:scaling} gives $G_{\mathrm{tmpl}} \le C_{\max}(G) + K(c_{\mathrm{fib}} M + 4) \le G$ (so $R_{\mathrm{tmpl}}(G) \le z_{\max}(G)$ by definition, or $G_{\mathrm{tmpl}}$ may be padded to exact length $G$ via multiplication by $r_0 = 1$). Since $K \ge \frac{G - C_{\max}(G)}{c_{\mathrm{fib}} M + 4} - 1$, we obtain
 \[
 \frac{R_{\mathrm{tmpl}}(G)}{G} = \frac{6MK}{G} \ge \frac{6M}{c_{\mathrm{fib}} M + 4}\!\left(1 - \frac{C_{\max}(G)}{G}\right) - \frac{6M}{G} \;\longrightarrow\; \frac{6}{c_{\mathrm{fib}}}.
 \]
@@ -218,38 +218,41 @@ Conversely, since $G_{\mathrm{tmpl}} \ge (K - 1)(c_{\mathrm{fib}} M + 4)$ for an
 \]
 \end{proof}
 
-\subsection{Deterministic Constant-DAG Synthesis and Higher-Degree Obstructions}\label{sec:dag}
-In our general monic and dual Eisenstein generators, targets are synthesized in a fixed order: first $a$, then for each selected fiber $f_j$ (sorted by increasing $v_j$) we synthesize only its smallest root $v_j$ via Algorithm~\ref{alg:dag}, form $v_j^2$ (caching $v_j^2$), compute $Y_j = v_j(a - v_j^2)$ in $2$ gates ($1$ gate when $v_j = 1$) and cache $Y_j$, and square to obtain and cache $B_j = Y_j^2$. All positive integer targets $v$ are synthesized deterministically using an insertion-ordered \texttt{LinkedHashMap} register cache (initialized with $\{1, 2, 4\}$, plus $\{16, 64\}$ in the monic generator for $G \ge 20$); intermediate registers created inside Tier~6 binary chains are not inserted into \texttt{cache}.
+\subsection{Deterministic Constant-DAG Synthesis}\label{sec:dag}
+In our general monic and dual Eisenstein generators, targets are synthesized in a fixed order: first $a$, then for each selected fiber $f_j$ (sorted by increasing $v_j$) we synthesize only its smallest root $v_j$ via Algorithm~\ref{alg:dag}; if $v_j = 1$ we form $Y_j = a - 1$ in $1$ gate, and otherwise we look up or compute $v_j^2$ (caching $v_j^2$) and form $Y_j = v_j(a - v_j^2)$ in $2$ gates, caching $Y_j$ and squaring to obtain and cache $B_j = Y_j^2$. All positive integer targets $v$ are synthesized deterministically using an insertion-ordered \texttt{LinkedHashMap} register cache initialized with $\{1 \mapsto r_0, 2 \mapsto r_3, 4 \mapsto r_4\}$ after $r_2 = x^2$ (plus $\{16, 64\}$ in the monic generator for $G \ge 20$); intermediate registers inside Tier~6 binary chains and dual precomputations ($4^E, 64^E, a_0, B_{0,j}$) are not inserted into \texttt{cache}.
 
 \begin{algorithm}[{Deterministic 6-Tier Constant-DAG Synthesizer \texttt{GetOrCreate}($v$, \texttt{cache})}]\label{alg:dag}
 Given a positive integer target $v$ and insertion-ordered register map \texttt{cache}:
 \begin{enumerate}\itemsep2pt
     \item \textbf{Cache hit:} If $v \in \texttt{cache}$, return $\texttt{cache}[v]$.
-    \item \textbf{One-gate op (precedence $+$, then $-$, then $\times$):} Scan $c_1 \in \texttt{cache}$ in insertion order: (a)~if $v - c_1 \in \texttt{cache}$, emit $c_1 + (v - c_1)$; else (b)~if $c_1 - v \in \texttt{cache}$, emit $c_1 - (c_1 - v)$; else (c)~if $c_1 > 1$, $c_1 \mid v$, and $v / c_1 \in \texttt{cache}$, emit $c_1 \cdot (v / c_1)$. Cache and return on the first hit.
-    \item \textbf{Cached divisor:} For the first $c \in \texttt{cache}$ with $c > 1$ and $c \mid v$, compute $r_q \leftarrow \texttt{GetOrCreate}(v / c)$, emit $c \cdot r_q$, cache and return.
-    \item \textbf{Balanced factorization:} Let $d$ be the largest divisor of $v$ with $1 < d \le \sqrt{v}$; if found, recursively synthesize $d$ and $v / d$, emit $d \cdot (v/d)$, cache and return.
-    \item \textbf{Bounded offset:} For the first $c \in \texttt{cache}$ with $0 < |v - c| \le \min(8, v - 1)$, recursively synthesize $|v - c|$, emit $c \pm |v - c|$, cache and return.
-    \item \textbf{Binary chain:} Emit standard binary double-and-add from $r_0 = 1$, cache $v$, and return.
+    \item \textbf{One-gate op (three sequential passes over \texttt{cache} in insertion order):}
+    (a)~\emph{Addition pass:} scan $c_1 \in \texttt{cache}$; if $v - c_1 \in \texttt{cache}$, emit $c_1 + (v - c_1)$, cache and return.
+    (b)~\emph{Subtraction pass:} scan $c_1 \in \texttt{cache}$; if $c_1 - v \in \texttt{cache}$, emit $c_1 - (c_1 - v)$, cache and return.
+    (c)~\emph{Multiplication/squaring pass:} scan $c_1 \in \texttt{cache}$; if $c_1 > 1$, $c_1 \mid v$, and $c_2 = v / c_1 \in \texttt{cache}$, emit $c_1 \cdot c_2$ (squaring if $c_1 = c_2$), cache and return.
+    \item \textbf{Cached divisor:} For the first $c \in \texttt{cache}$ in insertion order with $c > 1$ and $c \mid v$, compute $r_q \leftarrow \texttt{GetOrCreate}(v / c)$, emit $c \cdot r_q$, cache and return.
+    \item \textbf{Balanced factorization:} Scan $d = 2, 3, \dots, \lfloor \sqrt{v} \rfloor$ to find the largest divisor $d \le \sqrt{v}$; if $d > 1$, recursively compute $r_d \leftarrow \texttt{GetOrCreate}(d)$ and $r_q \leftarrow \texttt{GetOrCreate}(v / d)$, emit $r_d \cdot r_q$, cache and return.
+    \item \textbf{Bounded offset:} Scan a snapshot of $c \in \texttt{cache}$ in insertion order; for the first $c$ with $0 < |v - c| \le \min(8, v - 1)$, recursively compute $r_\delta \leftarrow \texttt{GetOrCreate}(|v - c|)$, emit $c \pm r_\delta$, cache and return.
+    \item \textbf{Binary chain:} Emit MSB-to-LSB binary double-and-add starting from $r_0 = 1$, cache $v$, and return.
 \end{enumerate}
 \end{algorithm}
 
-Every recursive branch in Algorithm~\ref{alg:dag} strictly decreases its argument ($v/c < v$ in Tier~3, $d, v/d < v$ in Tier~4, and $|v - c| < v$ in Tier~5), guaranteeing unconditional termination. Any remaining slack gates at the end of a budget scan \texttt{cache} in insertion order and scavenge cached squares $s^2 \le 10^{15}$ as $2$-gate factors $(x^2 - s^2)$ whenever $\pm s$ are not yet in the root set, plus the $1$-gate factor $x$ if $0$ is not yet present.
+Every recursive branch in Algorithm~\ref{alg:dag} strictly decreases its argument ($v/c < v$ in Tier~3, $d, v/d < v$ in Tier~4, and $|v - c| < v$ in Tier~5), guaranteeing unconditional termination. After the scaling loop, slack gates are scavenged greedily in insertion order: first, for each cached value $0 < \mathrm{val} \le 10^{15}$ with exact integer square root $s = \lfloor\sqrt{\mathrm{val}}\rfloor$ ($s^2 = \mathrm{val}$, $s > 0$), if \emph{neither} $+s$ \emph{nor} $-s$ is yet in the root set and at least $2$ gates remain, the $2$-gate factor $(x^2 - s^2)$ is multiplied into the product; afterward, if $0$ is not yet in the root set and $1$ gate remains, the $1$-gate factor $x$ is appended.
 
-\begin{remark}[Higher-Degree Obstructions and Prouhet--Tarry--Escott Invariants]
-Every Eisenstein fiber $\{\pm u, \pm v, \pm(u+v)\}$ of norm $a$ has identical $2$nd power sum $2(u^2 + v^2 + w^2) = 4a$ and $4$th power sum $2(u^4 + v^4 + w^4) = 4a^2$ (with vanishing odd power sums), so any two fibers of norm $a$ form a symmetric degree-$5$ Prouhet--Tarry--Escott (PTE) pair sharing the $D_6$-invariant polynomial $Q(x) = x^6 - 2ax^4 + a^2 x^2 = (x^3 - ax)^2$. Extending beyond $d = 6$ via higher-degree PTE ideals ($d \ge 8$) or iterated compositions $(Q(x) - b)^2 - \Gamma^2$ encounters much sparser fiber families that lack a $3$-gate shared univariate invariant $Q(x)$, inflating $C_{\mathrm{init}}$ at $G \le 1024$.
+\begin{remark}[Prouhet--Tarry--Escott Fiber Symmetry]
+Every Eisenstein fiber $\{\pm u, \pm v, \pm(u+v)\}$ of norm $a$ has identical $2$nd power sum $2(u^2 + v^2 + w^2) = 4a$ and $4$th power sum $2(u^4 + v^4 + w^4) = 4a^2$ (with vanishing odd power sums), so any two fibers of norm $a$ form a symmetric degree-$5$ Prouhet--Tarry--Escott (PTE) pair~\cite{BorweinIngalls1994} sharing the univariate level-set polynomial $Q(x) = x^6 - 2ax^4 + a^2 x^2 = (x^3 - ax)^2$ (invariant under the $D_6 \cong S_3 \times \{\pm 1\}$ symmetry of each fiber).
 \end{remark}
 
 \section{Symbolic-Leaf Verification}
 
-During exploratory search, candidate fitness was screened modulo six $31$-bit primes ($\prod p_i > 2^{185}$), which is a probabilistic heuristic and \emph{not} a mathematical certificate. Every witness reported in Section~\ref{sec:results} is certified by our deterministic verifier (\texttt{TauExactCertifier.java}), which proves $z(f) = \deg(f) = R_{\mathrm{found}}(G)$ via Theorem~\ref{thm:cert}.
+During exploratory search, candidate fitness was screened modulo six $31$-bit primes ($\prod p_i > 2^{185}$), which is a probabilistic heuristic and \emph{not} a mathematical certificate. Theorem~\ref{thm:cert} below certifies the exactness of $z(f) = \deg(f) = |R|$ for a \emph{given structured witness}; it does not establish global SLP optimality or optimality of norm selection.
 
 \begin{theorem}[Soundness of Symbolic-Leaf Certification]\label{thm:cert}
 Suppose a witness file specifying gates $g_2, \dots, g_{G+1}$, leaf registers $L \subseteq \{1, \dots, G+1\}$, and integer list $R$ passes the following checks:
 \begin{enumerate}
     \item \textbf{Syntax and DAG legality:} Input registers are $r_0 = 1$, $r_1 = x$; every gate $g_i$ ($2 \le i \le G + 1$) uses an opcode in $\{+, -, \times\}$ with operand indices $0 \le j, k < i$; and the output register is $r_{G+1}$.
-    \item \textbf{Strict product-tree structure:} Traversing backwards from $r_{G+1}$ and halting upon reaching any $k \in L$ visits only \texttt{MUL} internal nodes and visits every internal node and every leaf in $L$ \emph{exactly once} (precluding shared internal \texttt{MUL} nodes, product-DAG degree inflation, or leaf-ancestor overlap).
-    \item \textbf{Symbolic leaf expansion from scratch:} Starting strictly from $r_0 = [1]$ and $r_1 = [0, 1]$, every non-product gate (including the entire constant DAG) is executed symbolically in $\mathbb{Z}[x]$ as a \texttt{BigInteger[]} coefficient array, verifying that no non-product gate reads from an internal product-tree register and that every leaf $F_k(x)$ ($k \in L$) has $\deg(F_k) \ge 1$ and non-zero leading coefficient.
-    \item \textbf{Integer root evaluation and degree matching:} The integers in $R$ are pairwise distinct, every $r \in R$ satisfies $F_k(r) = 0$ in $\mathbb{Z}$ via \texttt{BigInteger} Horner evaluation for at least one leaf $k \in L$ (plus full end-to-end \texttt{BigInteger} SLP evaluation for $G \le 32$ and the Taxicab witness), and $|R| = \sum_{k \in L} \deg(F_k)$.
+    \item \textbf{Strict rooted binary product-tree structure:} Traversing backwards from $r_{G+1}$ along both operand pointers of every internal gate and halting upon reaching any $k \in L$ visits only internal \texttt{MUL} gates, visits every internal tree gate and every leaf in $L$ \emph{exactly once} (ruling out shared internal \texttt{MUL} nodes, squaring inside the product tree, or leaf-ancestor overlap), and covers all of $L$.
+    \item \textbf{Symbolic leaf expansion from scratch:} Starting strictly from $r_0 = [1]$ and $r_1 = [0, 1]$, every gate outside the internal product tree (including all constant-DAG gates and all \texttt{MUL} gates internal to leaf factors) is executed in topological order in $\mathbb{Z}[x]$ as a canonical leading-zero-trimmed \texttt{BigInteger[]} coefficient array, verifying that no non-tree gate reads from an internal product-tree register and that every leaf $F_k(x)$ ($k \in L$) has $\deg(F_k) \ge 1$ and non-zero leading coefficient.
+    \item \textbf{Integer root evaluation and degree matching:} The integers in $R$ are pairwise distinct, every $r \in R$ satisfies $F_k(r) = 0$ in $\mathbb{Z}$ via exact \texttt{BigInteger} Horner evaluation for at least one leaf $k \in L$ (with full end-to-end \texttt{BigInteger} SLP evaluation additionally cross-checked for $G \le 32$ and the Taxicab witness), and $|R| = \sum_{k \in L} \deg(F_k)$.
 \end{enumerate}
 Then $f(x) = r_{G+1} \in \mathbb{Z}[x] \setminus \{0\}$ has $\deg(f) = |R|$ and exact integer root count $z(f) = \deg(f) = |R|$.
 \end{theorem}
@@ -258,24 +261,24 @@ Then $f(x) = r_{G+1} \in \mathbb{Z}[x] \setminus \{0\}$ has $\deg(f) = |R|$ and 
 Checks~1--3 establish $f(x) = \prod_{k \in L} F_k(x)$ with each $F_k \in \mathbb{Z}[x]$ non-zero of degree $d_k \ge 1$. Because $\mathbb{Z}[x]$ is an integral domain, $f \not\equiv 0$ and $\deg(f) = \sum_{k \in L} d_k$. Check~4 exhibits $|R| = \deg(f)$ distinct integers at which at least one factor $F_k$ vanishes, hence $f(r) = 0$ for all $r \in R$. Since a non-zero polynomial of degree $D$ over the integral domain $\mathbb{Z}$ has at most $D$ roots in $\mathbb{Z}$, $z(f) = \deg(f) = |R|$.
 \end{proof}
 
-After writing each witness file (containing \texttt{[GATES]}, \texttt{[LEAF\_FACTORS]}, and \texttt{[EXACT\_VERIFIED\_ROOTS]}), \texttt{verifyWitnessFile()} reparses the serialized file from disk from scratch, re-runs Checks~1--4, and prints its SHA-256 checksum. We distinguish three separate notions: (i)~exactness of $z(f)$ for a given witness (proved by Theorem~\ref{thm:cert}), (ii)~maximum MIS cardinality on a fixed conflict graph $\mathcal{G}_a$, and (iii)~global SLP optimality $z_{\max}(G)$ (not claimed for $G > 8$).
+After writing each witness file (containing \texttt{[GATES]}, \texttt{[LEAF\_FACTORS]}, and \texttt{[EXACT\_VERIFIED\_ROOTS]}), \texttt{verifyWitnessFile()} reparses the serialized file from disk from scratch, re-runs Checks~1--4, and prints its SHA-256 checksum.
 
 \section{Experimental Results}\label{sec:results}
 
-Our Eisenstein generators search over a fixed curated list of $73$ Eisenstein norms $a \le 5.71 \times 10^9$ (small products of split primes $p \equiv 1 \pmod 3$, archived in \texttt{TauExactCertifier.java}) and selected subsets of size $m \le |V(\mathcal{G}_a)|$, applying a consistent monotone portfolio fallback to lower-degree families whenever the latter yield more roots at small $G$. Tables~\ref{tab:grid} and~\ref{tab:summary} report certified root counts $R(G) = R_{\mathrm{found}}(G)$ and densities $R(G)/G$ across the $12$-point budget grid $G \in \{8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024\}$; cells marked with $\dagger$ indicate entries inherited via monotone portfolio fallback from a lower-degree construction.
+Our Eisenstein generators search over a fixed curated list of $73$ Eisenstein norms $a \le 5.71 \times 10^9$ (small products of split primes $p \equiv 1 \pmod 3$, archived in \texttt{TauExactCertifier.java}). For each norm $a$, after running the MIS solver to obtain $M_{\mathrm{opt}}$ sorted fibers, the generator evaluates prefix subsets of size $m \in \{M_{\mathrm{opt}}\}$ ($M_{\mathrm{opt}} \le 4$), $\{M_{\mathrm{opt}}, 7, 6, 5, 4\} \cap [1, M_{\mathrm{opt}}]$ ($5 \le M_{\mathrm{opt}} \le 8$), $\{M_{\mathrm{opt}}, 14, 12, 10, 8, 6\} \cap [1, M_{\mathrm{opt}}]$ ($9 \le M_{\mathrm{opt}} \le 16$), or $\{M_{\mathrm{opt}}, 28, 24, 20, 16, 12, 8\} \cap [1, M_{\mathrm{opt}}]$ ($M_{\mathrm{opt}} > 16$), choosing in Dual $x$-Scaling the maximum budget-feasible exponent $E = K - 1 + \mathbf{1}_{p > 0}$ and applying a consistent monotone portfolio fallback to lower-degree families at small $G$. Tables~\ref{tab:grid} and~\ref{tab:summary} report certified root counts $R(G) = R_{\mathrm{found}}(G)$ and densities $R(G)/G$ across the $12$-point budget grid $G \in \{8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024\}$; cells marked with $\dagger$ indicate entries inherited via monotone portfolio fallback, and boldface marks the winning native construction at each budget.
 
 \begin{table}[htbp]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.8pt}
-\caption{Certified root counts $z(f) = \deg(f) = R(G)$ across all $12$ experimental gate budgets (\texttt{TauExactCertifier.java}). Entries marked $\dagger$ are inherited via monotone portfolio fallback from a lower-degree construction.}
+\caption{Certified root counts $z(f) = \deg(f) = R(G)$ across all $12$ experimental gate budgets (\texttt{TauExactCertifier.java}). Entries marked $\dagger$ are inherited via monotone portfolio fallback from a lower-degree construction; bold marks the winning native construction at each budget.}
 \label{tab:grid}
 \begin{tabular}{@{}lrrrrrrrrrrrr@{}}
 \toprule
 Construction Family & $R(8)$ & $R(12)$ & $R(16)$ & $R(24)$ & $R(32)$ & $R(48)$ & $R(64)$ & $R(96)$ & $R(128)$ & $R(256)$ & $R(512)$ & $R(1024)$ \\
 \midrule
 Consecutive Squares ($d=2$)    & 5 & 7 &  9 & 13 & 17 & 25 & 33 &  49 &  65 & 129 &  257 &   513 \\
-Finite-Difference ($d=2$)      & 6 & 8 & 11 & 16 & 22 & 32 & 43 &  64 &  86 & 171 &  342 &   683 \\
+Finite-Difference ($d=2$)      & \textbf{6} & \textbf{8} & \textbf{11} & \textbf{16} & \textbf{22} & 32 & 43 &  64 &  86 & 171 &  342 &   683 \\
 Monic Gaussian ($d=4$)         & $6^\dagger$ & $8^\dagger$ & $11^\dagger$ & $16^\dagger$ & $22^\dagger$ & $32^\dagger$ & $43^\dagger$ & $64^\dagger$ & $86^\dagger$ & 216 &  469 & 1,033 \\
 Monic Eisenstein ($d=6$)       & $6^\dagger$ & $8^\dagger$ & $11^\dagger$ & $16^\dagger$ & $22^\dagger$ & \textbf{39} & \textbf{56} & 103 & 155 & 360 &  788 & 1,669 \\
 \textbf{Dual $x$-Scaling ($d=6$)} & $6^\dagger$ & $8^\dagger$ & $11^\dagger$ & $16^\dagger$ & $22^\dagger$ & $39^\dagger$ & $56^\dagger$ & \textbf{121} & \textbf{182} & \textbf{452} & \textbf{1,020} & \textbf{2,250} \\
@@ -287,7 +290,7 @@ Monic Eisenstein ($d=6$)       & $6^\dagger$ & $8^\dagger$ & $11^\dagger$ & $16^
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Achieved root density $R(G)/G$ at key budgets, fixed-$M$ template limit for the $G = 1024$ witness, and supremal $M \to \infty$ template envelope. Entries marked $\dagger$ reflect monotone fallback; bold marks the winning native construction.}
+\caption{Achieved root density $R(G)/G$ at key budgets, fixed-$M$ template limit for the $G = 1024$ witness (where $C_{\mathrm{init}} = O(\log K) + O(M)$ vanishes as $K \to \infty$), and supremal $M \to \infty$ template envelope. Entries marked $\dagger$ reflect monotone fallback; bold marks the winning native construction.}
 \label{tab:summary}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
@@ -302,9 +305,9 @@ Monic Eisenstein ($d=6$)       & \textbf{0.8750} & 1.2109 & 1.4063 & 1.5391 & 1.
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:witnesses} archives the six standalone machine-readable witness files, their SHA-256 prefixes, and their $5$-term additive gate ledgers $C_{\mathrm{init}} + (2M+2) + (K-1)\cdot\mathrm{perStep} + \mathrm{partial} + \mathrm{slack} = G$ from Theorem~\ref{thm:scaling}. In \texttt{witness\_G128\_monic.txt}, the $5$ slack gates scavenge the cached squares $1 = 1^2$ and $Y_1^2 = 24{,}198^2$ as $2$-gate factors $(x^2 - 1)$ and $(x^2 - 24{,}198^2)$ plus the $1$-gate factor $x$ ($+5$ roots: $0, \pm 1, \pm 24{,}198$); in \texttt{witness\_G128\_dual.txt}, the $2$ slack gates append $x^2 - 1$ ($+2$ roots: $\pm 1$); in \texttt{witness\_G1024\_monic.txt}, the $6$-fiber partial step costs $4 + 3(6) = 22$ gates ($+36$ roots) and the $1$ slack gate appends $x$ ($+1$ root); and in \texttt{witness\_G1024\_dual.txt}, the $7$-fiber partial step costs $4 + 2(7) = 18$ gates ($+42$ roots) with $0$ slack gates ($46 \cdot 48 + 42 = 2{,}250$ roots).
+Table~\ref{tab:witnesses} archives the six standalone machine-readable witness files (all $12$ grid points are deterministically regenerated and certified by \texttt{TauExactCertifier.java}), their SHA-256 prefixes (full $64$-character hashes are emitted by the verifier), and their $5$-term additive gate ledgers $C_{\mathrm{init}} + (2M+2) + (K-1)\cdot\mathrm{perStep} + \mathrm{partial} + \mathrm{slack} = G$ from Theorem~\ref{thm:scaling}. In \texttt{witness\_G128\_monic.txt}, the $5$ slack gates scavenge the cached squares $1 = 1^2$ and $Y_1^2 = 24{,}198^2$ as $2$-gate factors $(x^2 - 1)$ and $(x^2 - 24{,}198^2)$ plus the $1$-gate factor $x$ ($+5$ roots: $0, \pm 1, \pm 24{,}198$); in \texttt{witness\_G128\_dual.txt}, the $2$ slack gates append $x^2 - 1$ ($+2$ roots: $\pm 1$); in \texttt{witness\_G1024\_monic.txt}, the $6$-fiber partial step at $k = 34$ costs $4 + 3(6) = 22$ gates ($+36$ roots) and the $1$ slack gate appends $x$ ($+1$ root); and in \texttt{witness\_G1024\_dual.txt}, the $7$-fiber partial step at $k = 46$ costs $4 + 2(7) = 18$ gates ($+42$ roots) with $0$ slack gates ($46 \cdot 48 + 42 = 2{,}250$ roots).
 
-For the headline $G = 1024$ dual $x$-scaling witness ($a = 53{,}599 = 7 \cdot 13 \cdot 19 \cdot 31$, $M = 8$, $E = 46$, $K = 46$ full steps plus $7$ partial fibers), the $8$ conflict-free fibers $(u, v, w)$ and their odd-part triples are:
+For the headline $G = 1024$ dual $x$-scaling witness ($a = 53{,}599 = 7 \cdot 13 \cdot 19 \cdot 31$, $M = 8$, $E = 46$, $K = 46$ full steps plus $7$ partial fibers), $C_{\mathrm{init}} = 88$ gates breaks down into $x^2, 2, 4$ ($3$ gates) + $a$ and $8$ base fiber targets $(v_j, v_j^2, Y_j, B_j)$ ($69$ gates) + dual scaling precomputations $4^{46}, 64^{46}, a_0, B_{0,1..8}$ ($16$ gates), and the $8$ conflict-free fibers $(u, v, w)$ and their odd-part triples are:
 $(230, 3, 233)$ $[115, 3, 233]$,
 $(218, 25, 243)$ $[109, 25, 243]$,
 $(207, 43, 250)$ $[207, 43, 125]$,
@@ -328,15 +331,25 @@ Witness File & $G$ & Roots & SHA-256 (16 hex) & Gate Ledger \\
 \texttt{witness\_taxicab\_1729.txt} &    36 &    24 & \texttt{5f3672f84b525ce7} & $C_{\mathrm{const}}=25 + 11\text{ poly} = 36$ ($a=1729, M=4$) \\
 \texttt{witness\_G128\_monic.txt}  &   128 &   155 & \texttt{a4e690cfa65afe45} & $35 + 12 + 4(19) + 0 + 5 = 128$ ($a=12103, M=5, K=5$) \\
 \texttt{witness\_G1024\_monic.txt} & 1,024 & 1,669 & \texttt{014949f755c7fabf} & $59 + 18 + 33(28) + 22 + 1 = 1024$ ($a=105469, M=8, K=34$) \\
-\texttt{witness\_G128\_dual.txt}   &   128 &   182 & \texttt{e64af6ca2a8c67cf} & $44 + 12 + 5(14) + 0 + 2 = 128$ ($a=12103, M=5, K=6$) \\
-\texttt{witness\_G1024\_dual.txt}  & 1,024 & 2,250 & \texttt{0c8c8ced6bcfa658} & $88 + 18 + 45(20) + 18 + 0 = 1024$ ($a=53599, M=8, K=46$) \\
+\texttt{witness\_G128\_dual.txt}   &   128 &   182 & \texttt{e64af6ca2a8c67cf} & $44 + 12 + 5(14) + 0 + 2 = 128$ ($a=12103, M=5, E=5, K=6$) \\
+\texttt{witness\_G1024\_dual.txt}  & 1,024 & 2,250 & \texttt{0c8c8ced6bcfa658} & $88 + 18 + 45(20) + 18 + 0 = 1024$ ($a=53599, M=8, E=46, K=46$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\section{Future Work}
+
+Several natural extensions arise directly from our framework:
+\begin{enumerate}
+    \item \textbf{Odd prime scaling bases ($S \in \{3, 5, 7\}$):} By Proposition~\ref{prop:odd}'s prime-free generalization, scaling $z_k = S^2 z_{k-1}$ in Dual $x$-Scaling still costs $1$ gate per step while eliminating dyadic collisions on smaller norms (for example, $S = 7$ makes all $4$ Taxicab fibers of $a = 1729$ globally conflict-free), requiring only arbitrary-precision \texttt{BigInteger} root tracking in the search harness.
+    \item \textbf{Exact small-DAG constant synthesis:} Replacing Algorithm~\ref{alg:dag}'s greedy heuristic with SAT/ILP or meet-in-the-middle synthesis over multi-target addition-subtraction-multiplication chains~\cite{deMeloSvaiter1996} could shave gates off $C_{\mathrm{init}}$ at medium budgets ($G \in [48, 256]$).
+    \item \textbf{Higher-degree PTE and cyclotomic norm fibers ($d \ge 8$):} Searching for higher-degree Prouhet--Tarry--Escott fiber families~\cite{BorweinIngalls1994} that admit a low-gate shared univariate level-set polynomial $Q(x)$ could push template envelopes beyond $d/2 = 3.0$.
+    \item \textbf{Explicit Karatsuba/Cantor--Kaltofen FME implementation:} Implementing the division-free remainder-tree SLP compiler of Lemma~\ref{lem:fme} would establish the exact empirical crossover budget $G^*$ where fast multipoint evaluation overtakes dual $x$-scaled Eisenstein fibers.
+\end{enumerate}
+
 \section{Provenance, Reproducibility, and AI Disclosure}\label{sec:provenance}
 
-All source code, search configurations, and serialized witnesses are archived at \url{https://github.com/bjguillot/tau-roots}. Deterministic regeneration, re-certification, and SHA-256 verification of all six standalone witnesses and all $12$ grid points were executed under OpenJDK \texttt{27.0.1.1} (Homebrew, 64-bit Server VM) via:
+All source code, search configurations, and serialized witnesses are archived at \url{https://github.com/bjguillot/tau-roots} (a tagged release and archival DOI are planned upon final publication). Deterministic regeneration, re-certification, and SHA-256 verification of all six standalone witnesses and all $12$ grid points were executed under OpenJDK \texttt{27.0.1.1} (Homebrew, 64-bit Server VM) via:
 \begin{verbatim}
 javac src/TauExactCertifier.java && java -Xmx2g -cp src TauExactCertifier
 \end{verbatim}
@@ -351,7 +364,7 @@ In accordance with transparency standards for AI-assisted mathematical research,
 \appendix
 \section{Hand-Checkable Single-Scale Taxicab (\texorpdfstring{$a = 1729$}{a = 1729}) Witness}\label{app:taxicab}
 
-To provide a completely self-contained, hand-checkable illustration of Proposition~\ref{prop:eisenstein} and shared-GCD constant compression, Table~\ref{tab:taxicab} lists all $36$ instructions of a single-scale ($K = 1$) witness for the Hardy--Ramanujan number $a = 1729 = 7 \cdot 13 \cdot 19$. Its $2^{3-1} = 4$ canonical Eisenstein representations $(37, 8, 45)$, $(32, 15, 47)$, $(25, 23, 48)$, and $(40, 3, 43)$ yield $Y_1 = 13{,}320$, $Y_2 = 22{,}560$, $Y_3 = 27{,}600$, and $Y_4 = 5{,}160$, with common divisor $g = \gcd(Y_1, Y_2, Y_3, Y_4) = 120 = 12 \cdot 10$ and quotients $(k_1, k_2, k_3, k_4) = (111, 188, 230, 43)$ where $Y_j = 120 k_j$. Note two caveats: (i)~at $G = 36$, Finite-Difference $d = 2$ already reaches $24$ roots in $35$ gates, so this witness is pedagogical rather than competitive; and (ii)~this four-fiber portfolio is valid only at scale $k = 0$ (not globally dyadically disjoint under $S = 2$ due to $\mathrm{odd}(8) = \mathrm{odd}(32) = 1$ and $\mathrm{odd}(48) = \mathrm{odd}(3) = 3$). Its $25$ constant gates ($r_2\text{--}r_{26}$, hand-cleaned from an evolved GCD-factored constant DAG) plus $11$ polynomial gates ($r_{27}\text{--}r_{37}$) produce $24$ distinct integer roots $\{\pm 3, \pm 8, \pm 15, \pm 23, \pm 25, \pm 32, \pm 37, \pm 40, \pm 43, \pm 45, \pm 47, \pm 48\}$.
+To provide a completely self-contained, hand-checkable constant-DAG illustration of Proposition~\ref{prop:eisenstein} and shared-GCD compression, Table~\ref{tab:taxicab} lists all $36$ instructions of a single-scale ($K = 1$) witness for the Hardy--Ramanujan number $a = 1729 = 7 \cdot 13 \cdot 19$. Its $2^{3-1} = 4$ canonical Eisenstein representations $(37, 8, 45)$, $(32, 15, 47)$, $(25, 23, 48)$, and $(40, 3, 43)$ yield $Y_1 = 13{,}320$, $Y_2 = 22{,}560$, $Y_3 = 27{,}600$, and $Y_4 = 5{,}160$, with common divisor $g = \gcd(Y_1, Y_2, Y_3, Y_4) = 120 = 12 \cdot 10$ and quotients $(k_1, k_2, k_3, k_4) = (111, 188, 230, 43)$ where $Y_j = 120 k_j$. Note two caveats: (i)~at $G = 36$, Finite-Difference $d = 2$ already reaches $24$ roots in $35$ gates, so this is a pedagogical constant-DAG example rather than a competitive witness; and (ii)~this four-fiber portfolio is valid only at scale $k = 0$ (not globally dyadically disjoint under $S = 2$ due to $\mathrm{odd}(8) = \mathrm{odd}(32) = 1$ and $\mathrm{odd}(48) = \mathrm{odd}(3) = 3$). Its $25$ constant gates ($r_2\text{--}r_{26}$, hand-cleaned from an evolved GCD-factored constant DAG) plus $11$ polynomial gates ($r_{27}\text{--}r_{37}$) produce $24$ distinct integer roots $\{\pm 3, \pm 8, \pm 15, \pm 23, \pm 25, \pm 32, \pm 37, \pm 40, \pm 43, \pm 45, \pm 47, \pm 48\}$.
 
 \begin{table}[htbp]
 \centering
@@ -385,7 +398,7 @@ $r_{19}$ & $r_{12} \cdot r_{14}$ & $22{,}560$ & $Y_2$ & $r_{37}$ & $r_{35} \cdot
 \end{tabular}
 \end{table}
 
-\begin{thebibliography}{12}
+\begin{thebibliography}{15}
 
 \bibitem{BorodinMoenck1974}
 A.~Borodin and R.~Moenck.
@@ -407,10 +420,20 @@ D.~G. Cantor and E.~Kaltofen.
 \newblock On fast multiplication of polynomials over arbitrary algebras.
 \newblock \emph{Acta Informatica}, 28(7):693--701, 1991.
 
+\bibitem{BorweinIngalls1994}
+P.~Borwein and C.~Ingalls.
+\newblock The Prouhet--Tarry--Escott problem revisited.
+\newblock \emph{L'Enseignement Math\'ematique}, 40:3--27, 1994.
+
 \bibitem{ShubSmale1995}
 M.~Shub and S.~Smale.
 \newblock On the intractability of Hilbert's Nullstellensatz and an algebraic version of ``$\mathrm{NP} \neq \mathrm{P}$?''.
 \newblock \emph{Duke Mathematical Journal}, 81(1):47--54, 1995.
+
+\bibitem{deMeloSvaiter1996}
+W.~de~Melo and B.~F. Svaiter.
+\newblock The cost of computing integers.
+\newblock \emph{Proceedings of the American Mathematical Society}, 124(5):1377--1378, 1996.
 
 \bibitem{Knuth1997}
 D.~E. Knuth.
@@ -432,13 +455,23 @@ P.~Koiran.
 \newblock Shallow circuits with high-powered inputs.
 \newblock In \emph{Proceedings of Innovations in Computer Science (ICS)}, pages 309--320, 2011.
 
+\bibitem{vonZurGathenGerhard2013}
+J.~von~zur Gathen and J.~Gerhard.
+\newblock \emph{Modern Computer Algebra}.
+\newblock Cambridge University Press, 3rd edition, 2013.
+
+\bibitem{Tavenas2015}
+S.~Tavenas.
+\newblock Improved bounds for reduction to depth $4$ and depth $3$.
+\newblock \emph{Information and Computation}, 240:2--11, 2015.
+
 \bibitem{AlphaEvolve2025}
 A.~Novikov et~al.
 \newblock AlphaEvolve: A coding agent for scientific and algorithmic discovery.
-\newblock Google DeepMind Technical Report, 2025.
+\newblock Google DeepMind Technical Report, arXiv:2506.13131, 2025.
 
 \bibitem{OpenEvolve2025}
-A.~Sharma et~al.
+A.~Sharma.
 \newblock OpenEvolve: Open-source implementation of evolutionary coding agents, version 0.4.1.
 \newblock \url{https://github.com/codelion/openevolve}, 2025.
 
