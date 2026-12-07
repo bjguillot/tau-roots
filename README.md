@@ -4,20 +4,22 @@ Constructive lower bounds for Shub–Smale $\{1, x\}$-initialized constant-free 
 
 ## Gate Convention
 
-* **Free input registers:** `r0 = 1`, `r1 = x` ($\tau_{\{1,x\}}(f)$ model; within $+2$ gates of the $\{-1, 0, 1, x\}$ basis since $0 = 1 - 1$ and $-1 = 0 - 1$)
+* **Free input registers:** `r0 = 1`, `r1 = x` ($\tau_{\{1,x\}}(f)$ model; within $+2$ gates of the $\{-1, 0, 1, x\}$ basis under unit-cost $\{+, -, \times\}$ gates since $0 = 1 - 1$ and $-1 = 0 - 1$)
 * **Primitive gates (cost 1 each):** `ADD (+)`, `SUB (-)`, `MUL (*)` (including squaring)
-* **Output:** $f(x) = r_{G+1} \in \mathbb{Z}[x] \setminus \{0\}$
+* **Output:** $f(x) = r_{G+1} \in \mathbb{Z}[x] \setminus \{0\}$ for $G \ge 1$
 
 ## One-Command Symbolic-Leaf Certification & File Re-Certification
 
-Every reported witness is certified via full SLP syntax checks, strict `MUL`-tree verification (halting at leaf registers, with no shared internal nodes), exact symbolic `BigInteger[]` leaf expansion from scratch starting at `(r0=1, r1=x)`, exact `BigInteger` root evaluation proving $z(f) = \deg(f)$, and round-trip reparsing and re-certification from the serialized witness file with full SHA-256 checksums:
+Every reported witness is certified via full SLP syntax checks, strict `MUL`-tree verification (halting at leaf registers, with no shared internal nodes and no stray input operands outside $L$), exact symbolic `BigInteger[]` leaf expansion from scratch starting at `(r0=1, r1=x)`, exact `BigInteger` root evaluation proving $z(f) = \deg(f)$, and round-trip reparsing and re-certification from the serialized witness file with full 64-character SHA-256 checksums:
 
 ```bash
 javac src/TauExactCertifier.java
 java -Xmx2g -cp src TauExactCertifier
 ```
 
-## 12-Point Certified Results (Curated 73-Norm Search)
+*(Software scope note: `TauExactCertifier.java` currently parses serialized root lists through signed 64-bit `long` before converting each root to `BigInteger` for exact Horner evaluation; this covers all $G \le 1024$ witnesses and would parse directly into `BigInteger` for larger roots.)*
+
+## 12-Point Certified Results (Curated 73-Norm Prefix Portfolio)
 
 Cells marked $\dagger$ are inherited from a simpler baseline family in an earlier row at the same budget $G$ (length $\le G$, no dummy padding). Bold marks the winning native construction at each budget. All entries are certified constructive lower bounds over the curated search (not global SLP optima).
 
@@ -31,7 +33,7 @@ Cells marked $\dagger$ are inherited from a simpler baseline family in an earlie
 
 ## Exported Standalone Witnesses ($z(f) = \deg(f)$ Proven)
 
-Five-term ledgers list $C_{\mathrm{init}} + \mathrm{step}_0 + (K-1)\cdot\mathrm{perStep} + \mathrm{partial} + \mathrm{slack} = G$, where $C_{\mathrm{init}}$ includes $x^2$.
+Five-term ledgers list $C_{\mathrm{init}} + \mathrm{step}_0 + (K-1)\cdot\mathrm{perStep} + \mathrm{partial} + \mathrm{slack} = G$, where $C_{\mathrm{init}}$ includes $x^2$. Full 64-character SHA-256 hashes are listed in `witnesses/SHA256SUMS`.
 
 * `witnesses/witness_G8.txt` — 8 gates, 6 roots (`0.7500` r/G) | `sha256=feb6cef497b598c8` | Finite-Difference $d=2, k=2$
 * `witnesses/witness_taxicab_1729.txt` — 36 gates (25 const + 11 poly), 24 roots (`0.6667` r/G) | `sha256=5f3672f84b525ce7` | Single-scale ($K=1$) `a=1729, M=4`
