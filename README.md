@@ -1,6 +1,6 @@
 # tau-roots
 
-Constructive lower bounds for Shub–Smale $\{1, x\}$-initialized constant-free ring Straight-Line Program (SLP) root-packing ($G \le 1024$) via degree-6 Eisenstein norm fibers, bounded branch-and-bound Maximum Independent Set (MIS) odd-part collision filtering, shared constant-DAG synthesis, and dual $x$-scaling.
+Constructive lower bounds for Shub–Smale $\{1, x\}$-initialized constant-free ring Straight-Line Program (SLP) root-packing ($G \le 1024$) via degree-6 Eisenstein norm fibers, bounded branch-and-bound Maximum Independent Set (MIS) odd-part collision filtering, deterministic shared constant-DAG synthesis, and non-monic dual $x$-scaling.
 
 ## Gate Convention
 
@@ -17,17 +17,21 @@ javac src/TauExactCertifier.java
 java -Xmx2g -cp src TauExactCertifier
 ```
 
-## 12-Point Exact-Certified Results (Monotone Fallback Across All Families)
+## 12-Point Exact-Certified Results (Monotone Portfolio Fallback)
 
-| Construction Family | $r(8)$ | $r(12)$ | $r(16)$ | $r(24)$ | $r(32)$ | $r(48)$ | $r(64)$ | $r(96)$ | $r(128)$ | $r(256)$ | $r(512)$ | $r(1024)$ | $\mathrm{geo}_{r/G}$ | $\max r/G$ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Consecutive Squares ($d=2$) | 5 | 7 | 9 | 13 | 17 | 25 | 33 | 49 | 65 | 129 | 257 | 513 | 0.5326 | 0.6250 |
-| Finite-Difference ($d=2$) | 6 | 8 | 11 | 16 | 22 | 32 | 43 | 64 | 86 | 171 | 342 | 683 | 0.6778 | 0.7500 |
-| Gaussian Fibers ($d=4$) | 6 | 8 | 11 | 16 | 22 | 32 | 43 | 64 | 86 | 216 | 469 | 1,033 | 0.7345 | 1.0088 |
-| Monic Eisenstein ($d=6$) | 6 | 8 | 11 | 16 | 22 | 39 | 56 | 103 | 155 | 360 | 788 | 1,669 | 0.9460 | 1.6299 |
-| **Dual $x$-Scaling ($d=6$)** | **6** | **8** | **11** | **16** | **22** | **39** | **56** | **121** | **182** | **452** | **1,020** | **2,250** | **1.0373** | **2.1973** |
+Cells marked $\dagger$ are inherited via monotone portfolio fallback from a lower-degree construction.
+
+| Construction Family | $R(8)$ | $R(12)$ | $R(16)$ | $R(24)$ | $R(32)$ | $R(48)$ | $R(64)$ | $R(96)$ | $R(128)$ | $R(256)$ | $R(512)$ | $R(1024)$ | $R(1024)/1024$ | Fixed-$M$ Limit | $M\to\infty$ Env. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Consecutive Squares ($d=2$) | 5 | 7 | 9 | 13 | 17 | 25 | 33 | 49 | 65 | 129 | 257 | 513 | 0.5010 | 0.5000 | 0.5000 |
+| Finite-Difference ($d=2$) | 6 | 8 | 11 | 16 | 22 | 32 | 43 | 64 | 86 | 171 | 342 | 683 | 0.6670 | 0.6667 | 0.6667 |
+| Monic Gaussian ($d=4$) | $6^\dagger$ | $8^\dagger$ | $11^\dagger$ | $16^\dagger$ | $22^\dagger$ | $32^\dagger$ | $43^\dagger$ | $64^\dagger$ | $86^\dagger$ | 216 | 469 | 1,033 | 1.0088 | 1.1429 | 1.3333 |
+| Monic Eisenstein ($d=6$) | $6^\dagger$ | $8^\dagger$ | $11^\dagger$ | $16^\dagger$ | $22^\dagger$ | 39 | 56 | 103 | 155 | 360 | 788 | 1,669 | 1.6299 | 1.7143 | 2.0000 |
+| **Dual $x$-Scaling ($d=6$)** | $6^\dagger$ | $8^\dagger$ | $11^\dagger$ | $16^\dagger$ | $22^\dagger$ | $39^\dagger$ | $56^\dagger$ | **121** | **182** | **452** | **1,020** | **2,250** | **2.1973** | **2.4000** | **3.0000** |
 
 ## Exported Standalone Witnesses ($z(f) = \deg(f)$ Proven)
+
+Five-term ledgers list $C_{\mathrm{init}} + \mathrm{step}_0 + (K-1)\cdot\mathrm{perStep} + \mathrm{partial} + \mathrm{slack} = G$, where $C_{\mathrm{init}}$ includes $x^2$.
 
 * `witnesses/witness_G8.txt` — 8 gates, 6 exact roots (`0.7500` r/G) | `sha256=feb6cef497b598c8` | Finite-Difference $d=2, k=2$
 * `witnesses/witness_taxicab_1729.txt` — 36 gates (25 const + 11 poly), 24 exact roots (`0.6667` r/G) | `sha256=5f3672f84b525ce7` | `a=1729, M=4, K=1`
@@ -40,5 +44,5 @@ java -Xmx2g -cp src TauExactCertifier
 
 * **Java:** OpenJDK `27.0.1.1` (Homebrew, 64-bit Server VM)
 * **Evolutionary Framework:** `openevolve` `0.4.1` (Python 3.15, 3 MAP-Elites islands, seed 42)
-* **LLM Endpoints:** Google AI Studio (`gemini-3.8-flash`, `gemini-4-hydrogen`; exact parameters in `configs/`)
-* **Verification:** All root counts and gate counts are deterministically certified by `TauExactCertifier.java` via strict product-tree verification, exact symbolic leaf expansion, and independent disk re-auditing without relying on LLM reasoning.
+* **LLM Endpoints:** Google AI Studio (`gemini-3.8-flash`, `gemini-4-hydrogen`); dual $x$-scaling proposed during an AI-assisted technical critique session using Gemini (High reasoning)
+* **Verification:** All root counts, degrees, and gate counts are deterministically certified by `TauExactCertifier.java` via strict product-tree verification, exact symbolic leaf expansion, and independent disk re-auditing without relying on LLM reasoning.
