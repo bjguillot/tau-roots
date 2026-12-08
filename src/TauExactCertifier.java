@@ -6,23 +6,24 @@ import java.util.*;
 
 /**
  * TauExactCertifier — Deterministic Exact-Integer & Symbolic-Leaf Verifier,
- * Standalone Witness-File Auditor, and 12-Point Benchmark for Constant-Free Ring SLPs.
+ * Serialized Witness-File Auditor, and 12-Point Benchmark for Constant-Free Ring SLPs.
  *
  * Certification Theorem (proven deterministically for every exported witness):
  *   1. Full SLP syntax & DAG legality: verifies r0 = 1, r1 = x, every gate i in [0..G-1]
  *      uses opcode in {ADD, SUB, MUL} with operand indices 0 <= a, b <= i + 1, and outReg = G + 1.
  *   2. Strict product-tree check: verifies that traversing backwards from outReg to factorRegs
- *      visits ONLY MUL internal nodes and visits every internal node and leaf EXACTLY ONCE
- *      (ruling out shared MUL nodes / product-DAG degree inflation).
+ *      visits ONLY MUL internal nodes (T_int), never reaches r0 or r1 outside L, and visits
+ *      every internal node and leaf EXACTLY ONCE (ruling out shared MUL nodes / DAG inflation).
  *   3. Exact symbolic leaf expansion: starting strictly from r0 = [1], r1 = [0, 1], executes
- *      all non-product gates in Z[x] using exact BigInteger[] coefficients, proving every leaf
- *      F_k(x) has deg(F_k) >= 1 and leading coefficient != 0. Since Z[x] is an integral domain,
- *      f(x) = prod F_k(x) is non-zero with deg(f) = sum deg(F_k).
- *   4. Exact root evaluation & equality: verifies every r in claimedRoots is pairwise distinct
- *      and satisfies F_k(r) = 0 in Z for at least one leaf F_k, and asserts |claimedRoots| == deg(f).
- *      By the Fundamental Theorem of Algebra, this proves exact equality z(f) = deg(f) = |claimedRoots|.
- *   5. Independent file re-verification: after writing each witness file to disk, reads it back
- *      from scratch via verifyWitnessFile() and prints its SHA-256 checksum.
+ *      all gates outside T_int in Z[x] using exact ascending-degree BigInteger[] coefficients,
+ *      proving every leaf F_k(x) has deg(F_k) >= 1 and leading coefficient != 0.
+ *   4. Exact root evaluation & equality: verifies every r in claimedRoots (parsed directly as
+ *      arbitrary-precision BigInteger) is pairwise distinct and satisfies F_k(r) = 0 in Z for
+ *      at least one leaf F_k, and asserts |claimedRoots| == deg(f). Over the integral domain Z,
+ *      this proves exact equality z(f) = deg(f) = |claimedRoots|.
+ *   5. Fresh serialization/reparse pass: after writing each witness file to disk, strictly
+ *      enforces the 3-section grammar via verifyWitnessFile(), re-runs Checks 1-4 from scratch,
+ *      and prints its SHA-256 checksum.
  *
  * Compile & run:
  *   javac src/TauExactCertifier.java
@@ -47,11 +48,11 @@ public final class TauExactCertifier {
         final List<Gate> gates;
         final int outReg;
         final List<Integer> factorRegs;
-        final long[] claimedRoots;
+        final BigInteger[] claimedRoots;
         final String meta;
         final String details;
 
-        Slp(List<Gate> gates, int outReg, List<Integer> factorRegs, long[] claimedRoots, String meta, String details) {
+        Slp(List<Gate> gates, int outReg, List<Integer> factorRegs, BigInteger[] claimedRoots, String meta, String details) {
             this.gates = gates;
             this.outReg = outReg;
             this.factorRegs = factorRegs;
@@ -84,11 +85,11 @@ public final class TauExactCertifier {
             }
         }
 
-        /** Exact BigInteger evaluation of ALL registers at x. */
-        BigInteger[] evalAllExact(long xVal) {
+        /** Exact BigInteger evaluation of ALL registers at arbitrary-precision x. */
+        BigInteger[] evalAllExact(BigInteger xVal) {
             BigInteger[] reg = new BigInteger[gates.size() + 2];
             reg[0] = BigInteger.ONE;
-            reg[1] = BigInteger.valueOf(xVal);
+            reg[1] = xVal;
             for (int i = 0; i < gates.size(); i++) {
                 Gate g = gates.get(i);
                 BigInteger va = reg[g.a], vb = reg[g.b];
@@ -101,8 +102,8 @@ public final class TauExactCertifier {
 
         /**
          * Structurally verifies that outReg is a STRICT MUL-only product TREE (no shared
-         * internal MUL nodes and no repeated leaf visits) whose leaves are exactly factorRegs.
-         * Returns the boolean mask of internal product registers.
+         * internal MUL nodes, no stray r0/r1 outside L, and no repeated leaf visits) whose
+         * leaves are exactly factorRegs. Returns the boolean mask of internal product gates T_int.
          */
         boolean[] verifyStrictProductTree() {
             int n = gates.size() + 2;
@@ -147,9 +148,9 @@ public final class TauExactCertifier {
         }
 
         /**
-         * Symbolically expands all non-product registers in Z[x] starting strictly from
+         * Symbolically expands all gates outside T_int in Z[x] starting strictly from
          * r0 = [1] and r1 = [0, 1] (executing the entire constant DAG from scratch),
-         * returning exact BigInteger[] polynomials for each leaf factor.
+         * returning exact ascending-degree BigInteger[] polynomials for each leaf factor.
          */
         BigInteger[][] expandLeavesExact(boolean[] isProd) {
             int n = gates.size() + 2;
@@ -162,7 +163,7 @@ public final class TauExactCertifier {
                 Gate g = gates.get(i);
                 BigInteger[] pa = poly[g.a], pb = poly[g.b];
                 if (pa == null || pb == null) {
-                    throw new IllegalStateException("Non-product gate r" + rIdx + " depends on internal product register!");
+                    throw new IllegalStateException("Gate outside T_int r" + rIdx + " depends on internal product register!");
                 }
                 if (g.op == Op.ADD) poly[rIdx] = polyAdd(pa, pb);
                 else if (g.op == Op.SUB) poly[rIdx] = polySub(pa, pb);
@@ -275,16 +276,16 @@ public final class TauExactCertifier {
         Slp build(int outReg, Set<Long> roots, String meta) { return build(outReg, roots, meta, ""); }
 
         Slp build(int outReg, Set<Long> roots, String meta, String details) {
-            long[] arr = new long[roots.size()];
+            BigInteger[] arr = new BigInteger[roots.size()];
             int idx = 0;
-            for (long r : roots) arr[idx++] = r;
+            for (long r : roots) arr[idx++] = BigInteger.valueOf(r);
             Arrays.sort(arr);
             return new Slp(gates, outReg, factorRegs, arr, meta, details);
         }
     }
 
     // =========================================================================
-    // Exact Symbolic + BigInteger Certification & Independent File Re-Audit
+    // Exact Symbolic + BigInteger Certification & Strict Serialized File Audit
     // =========================================================================
     static int certifyExact(Slp slp, boolean fullEndToEnd) {
         slp.verifySyntax();
@@ -294,10 +295,9 @@ public final class TauExactCertifier {
         int totalDegree = 0;
         for (BigInteger[] leaf : leaves) totalDegree += (leaf.length - 1);
 
-        Set<Long> unique = new HashSet<>();
-        for (long r : slp.claimedRoots) {
-            if (!unique.add(r)) throw new IllegalStateException("Duplicate root: " + r);
-            BigInteger x = BigInteger.valueOf(r);
+        Set<BigInteger> unique = new HashSet<>();
+        for (BigInteger x : slp.claimedRoots) {
+            if (!unique.add(x)) throw new IllegalStateException("Duplicate root: " + x);
             boolean hit = false;
             for (BigInteger[] leaf : leaves) {
                 if (evalPolyHorner(leaf, x).signum() == 0) {
@@ -305,11 +305,11 @@ public final class TauExactCertifier {
                     break;
                 }
             }
-            if (!hit) throw new IllegalStateException("EXACT LEAF VERIFICATION FAILED at x = " + r);
+            if (!hit) throw new IllegalStateException("EXACT LEAF VERIFICATION FAILED at x = " + x);
             if (fullEndToEnd) {
-                BigInteger[] regs = slp.evalAllExact(r);
+                BigInteger[] regs = slp.evalAllExact(x);
                 if (regs[slp.outReg].signum() != 0) {
-                    throw new IllegalStateException("END-TO-END VERIFICATION FAILED at x = " + r);
+                    throw new IllegalStateException("END-TO-END VERIFICATION FAILED at x = " + x);
                 }
             }
         }
@@ -319,50 +319,82 @@ public final class TauExactCertifier {
         return unique.size();
     }
 
-    /** Independently parses an exported witness file from disk and re-runs certifyExact from scratch. */
+    static int parseReg(String tok) {
+        if (tok == null || tok.length() < 2 || tok.charAt(0) != 'r') {
+            throw new IllegalStateException("Malformed register token (expected r<idx>): " + tok);
+        }
+        int val = Integer.parseInt(tok.substring(1));
+        if (val < 0) throw new IllegalStateException("Negative register index: " + tok);
+        return val;
+    }
+
+    /**
+     * Strictly parses an exported witness file from disk, enforcing the 3-section grammar
+     * ([GATES] -> [LEAF_FACTORS] -> [EXACT_VERIFIED_ROOTS]), explicit r-prefixed register tokens,
+     * valid opcodes, and direct BigInteger root parsing, then re-runs certifyExact from scratch.
+     */
     static int verifyWitnessFile(String filename, boolean fullEndToEnd) throws IOException {
         List<Gate> gates = new ArrayList<>();
         List<Integer> factorRegs = new ArrayList<>();
-        List<Long> rootList = new ArrayList<>();
-        String section = "";
+        List<BigInteger> rootList = new ArrayList<>();
+        int state = 0; // 0=preamble, 1=GATES, 2=LEAVES, 3=ROOTS
 
         try (BufferedReader br = new BufferedReader(new FileReader(filename, StandardCharsets.UTF_8))) {
             String line;
             while ((line = br.readLine()) != null) {
                 line = line.trim();
                 if (line.isEmpty() || line.startsWith("#")) continue;
-                if (line.startsWith("[GATES]")) { section = "GATES"; continue; }
-                if (line.startsWith("[LEAF_FACTORS]")) { section = "LEAVES"; continue; }
-                if (line.startsWith("[EXACT_VERIFIED_ROOTS]")) { section = "ROOTS"; continue; }
+                if ("[GATES]".equals(line)) {
+                    if (state != 0) throw new IllegalStateException("Unexpected or duplicate [GATES] header");
+                    state = 1;
+                    continue;
+                }
+                if (line.equals("[LEAF_FACTORS]") || line.startsWith("[LEAF_FACTORS] (")) {
+                    if (state != 1) throw new IllegalStateException("Unexpected or out-of-order [LEAF_FACTORS] header");
+                    state = 2;
+                    continue;
+                }
+                if (line.equals("[EXACT_VERIFIED_ROOTS]") || line.startsWith("[EXACT_VERIFIED_ROOTS] (")) {
+                    if (state != 2) throw new IllegalStateException("Unexpected or out-of-order [EXACT_VERIFIED_ROOTS] header");
+                    state = 3;
+                    continue;
+                }
+                if (line.startsWith("[")) {
+                    throw new IllegalStateException("Unknown section header: " + line);
+                }
 
-                if ("GATES".equals(section)) {
-                    // Format: r<dest> = r<a> <op> r<b>
+                if (state == 0) {
+                    throw new IllegalStateException("Unexpected non-comment content before [GATES]: " + line);
+                } else if (state == 1) {
                     String[] parts = line.split("\\s+");
                     if (parts.length != 5 || !"=".equals(parts[1])) {
                         throw new IllegalStateException("Malformed gate line: " + line);
                     }
-                    int dest = Integer.parseInt(parts[0].substring(1));
+                    int dest = parseReg(parts[0]);
                     int expectedDest = gates.size() + 2;
                     if (dest != expectedDest) {
                         throw new IllegalStateException("Non-sequential register r" + dest + " != r" + expectedDest);
                     }
-                    int a = Integer.parseInt(parts[2].substring(1));
+                    int a = parseReg(parts[2]);
                     Op op = "+".equals(parts[3]) ? Op.ADD : ("-".equals(parts[3]) ? Op.SUB : ("*".equals(parts[3]) ? Op.MUL : null));
-                    int b = Integer.parseInt(parts[4].substring(1));
+                    if (op == null) throw new IllegalStateException("Invalid opcode: " + parts[3]);
+                    int b = parseReg(parts[4]);
                     gates.add(new Gate(op, a, b));
-                } else if ("LEAVES".equals(section)) {
+                } else if (state == 2) {
                     for (String tok : line.split("[,\\s]+")) {
-                        if (!tok.isEmpty()) factorRegs.add(Integer.parseInt(tok.substring(1)));
+                        if (!tok.isEmpty()) factorRegs.add(parseReg(tok));
                     }
-                } else if ("ROOTS".equals(section)) {
+                } else if (state == 3) {
                     for (String tok : line.split("[,\\s]+")) {
-                        if (!tok.isEmpty()) rootList.add(Long.parseLong(tok));
+                        if (!tok.isEmpty()) rootList.add(new BigInteger(tok));
                     }
                 }
             }
         }
-        long[] roots = new long[rootList.size()];
-        for (int i = 0; i < roots.length; i++) roots[i] = rootList.get(i);
+        if (state != 3) {
+            throw new IllegalStateException("Incomplete witness file (missing required sections): " + filename);
+        }
+        BigInteger[] roots = rootList.toArray(new BigInteger[0]);
         int outReg = gates.isEmpty() ? 1 : (gates.size() + 1);
         Slp parsed = new Slp(gates, outReg, factorRegs, roots, "", "");
         return certifyExact(parsed, fullEndToEnd);
@@ -426,7 +458,7 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Construction 1: Consecutive Squares Baseline (x * prod (x^2 - j^2))
+    // Construction 1: Consecutive Squares Baseline
     // =========================================================================
     static Slp buildBaseline(int maxGates) {
         Builder b = new Builder();
@@ -501,7 +533,7 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Construction 3: Gaussian Norm Fibers in Z[i] (d = 4, consistent fallback)
+    // Construction 3: Monic Gaussian Norm Fibers in Z[i] (d = 4, 2-norm baseline)
     // =========================================================================
     static Slp buildGaussianD4(int maxGates) {
         Slp best = buildFiniteDiff(maxGates);
@@ -742,7 +774,7 @@ public final class TauExactCertifier {
     static String formatFiberDetails(long a, List<Fiber> fibers, MisResult mis, String ledger) {
         StringBuilder sb = new StringBuilder();
         sb.append("    Ledger: ").append(ledger).append("\n");
-        sb.append(String.format("    MIS: raw=%d, valid=%d, |E|=%d, selected=%d, nodes=%d, optimal=%b%n",
+        sb.append(String.format("    MIS: raw=%d, valid=%d, |E_conf|=%d, selected=%d, nodes=%d, optimal=%b%n",
                 mis.rawCount, mis.validCount, mis.edgeCount, fibers.size(), mis.nodesVisited, mis.provenOptimal));
         sb.append("    Fibers (u,v,w) -> Y [odd parts]:\n");
         for (int i = 0; i < fibers.size(); i++) {
@@ -794,10 +826,10 @@ public final class TauExactCertifier {
         }
         for (Map.Entry<Long, Integer> e1 : new ArrayList<>(cache.entrySet())) {
             long diff = val - e1.getKey();
-            if (diff > 0 && diff <= 8) {
+            if (diff > 0 && diff <= 8 && diff < val) {
                 int res = b.add(e1.getValue(), getOrCreate(diff, cache, b));
                 cache.put(val, res); return res;
-            } else if (diff < 0 && diff >= -8) {
+            } else if (diff < 0 && diff >= -8 && -diff < val) {
                 int res = b.sub(e1.getValue(), getOrCreate(-diff, cache, b));
                 cache.put(val, res); return res;
             }
@@ -1162,7 +1194,7 @@ public final class TauExactCertifier {
     }
 
     public static void main(String[] args) throws Exception {
-        System.out.println("=== 1. EXPORTING & INDEPENDENTLY RE-AUDITING EXACT WITNESSES (z(f) = deg(f)) ===");
+        System.out.println("=== 1. EXPORTING & RE-AUDITING EXACT WITNESSES (z(f) = deg(f)) ===");
         exportWitness("witness_G8.txt", "Finite-Difference Quadratic Witness (G=8)", buildFiniteDiff(8), true);
         exportWitness("witness_taxicab_1729.txt", "Taxicab a=1729 Complete 4-Fiber SLP (25 const + 11 poly = 36 gates)", buildTaxicab1729Complete(), true);
         exportWitness("witness_G128_monic.txt", "Monic Eisenstein d=6 Witness (G=128)", buildMonicEisenstein(128), false);

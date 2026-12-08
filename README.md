@@ -12,17 +12,15 @@ Constructive lower bounds for Shub–Smale $\{1, x\}$-initialized constant-free 
 
 ## One-Command Symbolic-Leaf Certification & File Re-Certification
 
-Every reported witness is certified via full SLP syntax checks, strict rooted binary `MUL`-tree verification ($T_{\mathrm{int}}$ halting at leaf registers $L$, with no shared internal nodes and no stray input operands outside $L$), exact symbolic ascending-degree `BigInteger[]` leaf expansion from scratch starting at `(r0=1, r1=x)`, exact `BigInteger` root evaluation proving $z(f) = \deg(f)$, and round-trip reparsing and re-certification from the serialized witness file with full 64-character SHA-256 checksums:
+Every reported witness is certified via full SLP syntax checks, strict rooted binary `MUL`-tree verification ($T_{\mathrm{int}}$ halting at leaf registers $L$, with no shared internal nodes and no stray input operands outside $L$), exact symbolic ascending-degree `BigInteger[]` leaf expansion from scratch starting at `(r0=1, r1=x)`, arbitrary-precision `BigInteger` root parsing and Horner evaluation proving $z(f) = \deg(f)$, and a fresh serialization/reparse pass from the witness file enforcing the strict three-section grammar with full 64-character SHA-256 checksums:
 
-```bash
+```
 # From the GitHub repository root:
 javac src/TauExactCertifier.java && java -Xmx2g -cp src TauExactCertifier
 
 # Or from the arXiv ancillary bundle (anc/):
 javac anc/TauExactCertifier.java && java -Xmx2g -cp anc TauExactCertifier
 ```
-
-*(Software scope note: `TauExactCertifier.java` currently parses serialized root lists through signed 64-bit `long` before converting each root to `BigInteger` for exact Horner evaluation; this covers all $G \le 1024$ witnesses and would parse directly into `BigInteger` for larger roots.)*
 
 ## 12-Point Certified Results (Curated 73-Norm Prefix Portfolio)
 
@@ -34,7 +32,7 @@ Note that Monic Gaussian ($d=4$) is an unoptimized 2-norm baseline without const
 | Finite-Difference ($d=2$) | **6** | **8** | **11** | **16** | **22** | 32 | 43 | 64 | 86 | 171 | 342 | 683 | 0.6667 | 0.6670 | 0.6667 | 0.6667 |
 | Monic Gaussian ($d=4$) | $6^\dagger$ | $8^\dagger$ | $11^\dagger$ | $16^\dagger$ | $22^\dagger$ | $32^\dagger$ | $43^\dagger$ | $64^\dagger$ | $86^\dagger$ | 216 | 469 | 1,033 | $0.6667^\dagger$ | 1.0088 | 1.1429 | 1.3333 |
 | Monic Eisenstein ($d=6$) | $6^\dagger$ | $8^\dagger$ | $11^\dagger$ | $16^\dagger$ | $22^\dagger$ | **39** | **56** | 103 | 155 | 360 | 788 | 1,669 | 1.0729 | 1.6299 | 1.7143 | 2.0000 |
-| **Dual $x$-Scaling ($d=6$)** | $6^\dagger$ | $8^\dagger$ | $11^\dagger$ | $16^\dagger$ | $22^\dagger$ | $39^\dagger$ | $56^\dagger$ | **121** | **182** | **452** | **1,020** | **2,250** | **1.2604** | **2.1973** | **2.4000** | **3.0000** |
+| **Dual** $x$**-Scaling (**$d=6$**)** | $6^\dagger$ | $8^\dagger$ | $11^\dagger$ | $16^\dagger$ | $22^\dagger$ | $39^\dagger$ | $56^\dagger$ | **121** | **182** | **452** | **1,020** | **2,250** | **1.2604** | **2.1973** | **2.4000** | **3.0000** |
 
 ## Exported Standalone Witnesses ($z(f) = \deg(f)$ Proven)
 
@@ -56,8 +54,8 @@ Five-term ledgers list $C_{\mathrm{init}} + \mathrm{step}_0 + (K-1)\cdot\mathrm{
 
 * **Java:** OpenJDK `27.0.1.1` (Homebrew, 64-bit Server VM)
 
-* **Evolutionary Framework:** `openevolve` `0.4.1` (Python 3.15, 3 MAP-Elites islands, seed 42)
+* **Evolutionary Framework:** `openevolve` `0.4.1` (commit `73448d7`, Python 3.15, 3 MAP-Elites islands, seed 42)
 
-* **AI Provenance:** Monic generator mutated via Google AI Studio endpoints (`gemini-3.8-flash`, `gemini-4-hydrogen`); dual $x$-scaling proposed during an AI-assisted technical critique session using a Gemini high-reasoning configuration.
+* **AI Provenance:** Monic generator mutated via Google AI Studio endpoints (`gemini-3.8-flash`, `gemini-4-hydrogen`); dual $x$-scaling proposed during an AI-assisted technical critique session using a Gemini web model (high-reasoning configuration).
 
-* **Verification:** All root counts, degrees, and gate counts are deterministically certified by `TauExactCertifier.java` via strict product-tree verification, exact symbolic leaf expansion, and round-trip serialized file re-certification without relying on LLM reasoning. Witness regeneration and certification are deterministic under the archived source, configuration, and specified toolchain.
+* **Verification:** All root counts, degrees, and gate counts are deterministically certified by `TauExactCertifier.java` via strict product-tree verification, exact symbolic leaf expansion, and a fresh serialization/reparse pass in arbitrary-precision `BigInteger` arithmetic without relying on LLM reasoning. Witness regeneration and certification are deterministic under the archived source, configuration, and specified toolchain.
