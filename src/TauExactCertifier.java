@@ -905,7 +905,9 @@ public final class TauExactCertifier {
             }
             cache.put(fib.Y, regYval);
             regY[j] = b.sq(regYval);
-            cache.put(fib.Y * fib.Y, regY[j]);
+            if (fib.Y <= 3_037_000_499L) {
+                cache.put(fib.Y * fib.Y, regY[j]);
+            }
         }
         if (b.gateCount() >= maxGates) return null;
 
@@ -1046,7 +1048,9 @@ public final class TauExactCertifier {
             }
             dryCache.put(fibers.get(j).Y, yv);
             int y2 = dry.sq(yv);
-            dryCache.put(fibers.get(j).Y * fibers.get(j).Y, y2);
+            if (fibers.get(j).Y <= 3_037_000_499L) {
+                dryCache.put(fibers.get(j).Y * fibers.get(j).Y, y2);
+            }
         }
         int baseSetup = dry.gateCount();
         if (baseSetup + 2 + 2 * M > maxGates) return null;
@@ -1103,7 +1107,9 @@ public final class TauExactCertifier {
             }
             cache.put(fib.Y, regYval);
             regY2[j] = b.sq(regYval);
-            cache.put(fib.Y * fib.Y, regY2[j]);
+            if (fib.Y <= 3_037_000_499L) {
+                cache.put(fib.Y * fib.Y, regY2[j]);
+            }
         }
 
         int pow4E = b.buildPow(four, E);
