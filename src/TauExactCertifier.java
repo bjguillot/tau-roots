@@ -319,18 +319,17 @@ public final class TauExactCertifier {
         return unique.size();
     }
 
+    /** Enforces canonical register token syntax matching r(0|[1-9][0-9]*). */
     static int parseReg(String tok) {
-        if (tok == null || tok.length() < 2 || tok.charAt(0) != 'r') {
-            throw new IllegalStateException("Malformed register token (expected r<idx>): " + tok);
+        if (tok == null || !tok.matches("r(0|[1-9][0-9]*)")) {
+            throw new IllegalStateException("Malformed register token (expected canonical r<idx>): " + tok);
         }
-        int val = Integer.parseInt(tok.substring(1));
-        if (val < 0) throw new IllegalStateException("Negative register index: " + tok);
-        return val;
+        return Integer.parseInt(tok.substring(1));
     }
 
     /**
      * Strictly parses an exported witness file from disk, enforcing the 3-section grammar
-     * ([GATES] -> [LEAF_FACTORS] -> [EXACT_VERIFIED_ROOTS]), explicit r-prefixed register tokens,
+     * ([GATES] -> [LEAF_FACTORS] -> [EXACT_VERIFIED_ROOTS]), canonical r-prefixed register tokens,
      * valid opcodes, and direct BigInteger root parsing, then re-runs certifyExact from scratch.
      */
     static int verifyWitnessFile(String filename, boolean fullEndToEnd) throws IOException {
