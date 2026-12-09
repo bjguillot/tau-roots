@@ -12,8 +12,8 @@ import java.util.*;
  *   1. Full SLP syntax & DAG legality: verifies r0 = 1, r1 = x, every gate i in [0..G-1]
  *      uses opcode in {ADD, SUB, MUL} with operand indices 0 <= a, b <= i + 1, and outReg = G + 1.
  *   2. Strict product-tree check: verifies that traversing backwards from outReg to factorRegs
- *      visits ONLY MUL internal nodes (T_int), never reaches r0 or r1 outside L, and visits
- *      every internal node and leaf EXACTLY ONCE (ruling out shared MUL nodes / DAG inflation).
+ *      visits ONLY MUL internal nodes (T_int), never reaches r0 or r1 outside L (nor r0 in L),
+ *      and visits every internal node and leaf EXACTLY ONCE (ruling out shared MUL nodes / DAG inflation).
  *   3. Exact symbolic leaf expansion: starting strictly from r0 = [1], r1 = [0, 1], executes
  *      all gates outside T_int in Z[x] using exact ascending-degree BigInteger[] coefficients,
  *      proving every leaf F_k(x) has deg(F_k) >= 1 and leading coefficient != 0.
@@ -21,9 +21,10 @@ import java.util.*;
  *      arbitrary-precision BigInteger) is pairwise distinct and satisfies F_k(r) = 0 in Z for
  *      at least one leaf F_k, and asserts |claimedRoots| == deg(f). Over the integral domain Z,
  *      this proves exact equality z(f) = deg(f) = |claimedRoots|.
- *   5. Fresh serialization/reparse pass: after writing each witness file to disk, strictly
- *      enforces the 3-section grammar via verifyWitnessFile(), re-runs Checks 1-4 from scratch,
- *      and prints its SHA-256 checksum.
+ *   5. Fresh serialization/reparse pass: after writing each witness file to disk, validates
+ *      the 3-section layout and parsed gate/leaf/root contents via verifyWitnessFile()
+ *      (treating optional parenthetical header suffixes as unvalidated informational annotations),
+ *      re-runs Checks 1-4 from scratch, and prints its SHA-256 checksum.
  *
  * Compile & run:
  *   javac src/TauExactCertifier.java
@@ -102,8 +103,8 @@ public final class TauExactCertifier {
 
         /**
          * Structurally verifies that outReg is a STRICT MUL-only product TREE (no shared
-         * internal MUL nodes, no stray r0/r1 outside L, and no repeated leaf visits) whose
-         * leaves are exactly factorRegs. Returns the boolean mask of internal product gates T_int.
+         * internal MUL nodes, no stray r0/r1 outside L, no r0 in L, and no repeated leaf visits)
+         * whose leaves are exactly factorRegs. Returns the boolean mask of internal product gates T_int.
          */
         boolean[] verifyStrictProductTree() {
             int n = gates.size() + 2;
@@ -126,6 +127,9 @@ public final class TauExactCertifier {
                 }
                 visited[r] = true;
                 if (factorSet.contains(r)) {
+                    if (r == 0) {
+                        throw new IllegalStateException("Constant input register r0 cannot be a positive-degree leaf factor");
+                    }
                     covered.add(r);
                     continue;
                 }
@@ -285,7 +289,7 @@ public final class TauExactCertifier {
     }
 
     // =========================================================================
-    // Exact Symbolic + BigInteger Certification & Strict Serialized File Audit
+    // Exact Symbolic + BigInteger Certification & Serialized File Audit
     // =========================================================================
     static int certifyExact(Slp slp, boolean fullEndToEnd) {
         slp.verifySyntax();
@@ -328,9 +332,10 @@ public final class TauExactCertifier {
     }
 
     /**
-     * Strictly parses an exported witness file from disk, enforcing the 3-section grammar
+     * Parses an exported witness file from disk, enforcing the 3-section order
      * ([GATES] -> [LEAF_FACTORS] -> [EXACT_VERIFIED_ROOTS]), canonical r-prefixed register tokens,
-     * valid opcodes, and direct BigInteger root parsing, then re-runs certifyExact from scratch.
+     * valid opcodes, and direct BigInteger root parsing (treating optional parenthetical header
+     * suffixes as unvalidated informational annotations), then re-runs certifyExact from scratch.
      */
     static int verifyWitnessFile(String filename, boolean fullEndToEnd) throws IOException {
         List<Gate> gates = new ArrayList<>();
