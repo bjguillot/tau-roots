@@ -1,0 +1,58 @@
+=== 1. EXPORTING & RE-AUDITING EXACT WITNESSES (z(f) = deg(f)) ===
+EXPORTED witness_G8.txt             | G=   8 | roots=   6 | r/G=0.7500 | sha256=feb6cef497b598c8 | Finite-Difference d=2, k=2
+EXPORTED witness_taxicab_1729.txt   | G=  36 | roots=  24 | r/G=0.6667 | sha256=5f3672f84b525ce7 | a=1729, M=4, K=1, C_const=25, poly=11, total=36
+EXPORTED witness_G128_monic.txt     | G= 128 | roots= 155 | r/G=1.2109 | sha256=a4e690cfa65afe45 | a=12103, M=5, K=5 (+0 partial), C_init=35 (incl x^2), slack=5g/+5r, misNodes=12
+    Ledger: C_init=35 + step0=12 + (K-1)*19=76 + partial=0 + slack=5 = 128 gates
+    MIS: raw=6, valid=6, |E_conf|=1, selected=5, nodes=12, optimal=true
+    Fibers (u,v,w) -> Y [odd parts]:
+      f1: (109, 2, 111) -> Y=24198 [odd: 109, 1, 111]
+      f2: (98, 21, 119) -> Y=244902 [odd: 49, 21, 119]
+      f3: (94, 27, 121) -> Y=307098 [odd: 47, 27, 121]
+      f4: (89, 34, 123) -> Y=372198 [odd: 89, 17, 123]
+      f5: (66, 61, 127) -> Y=511302 [odd: 33, 61, 127]
+
+EXPORTED witness_G1024_monic.txt    | G=1024 | roots=1669 | r/G=1.6299 | sha256=014949f755c7fabf | a=105469, M=8, K=34 (+6 partial), C_init=59 (incl x^2), slack=1g/+1r, misNodes=17
+    Ledger: C_init=59 + step0=18 + (K-1)*28=924 + partial=22 + slack=1 = 1024 gates
+    MIS: raw=8, valid=8, |E_conf|=0, selected=8, nodes=17, optimal=true
+    Fibers (u,v,w) -> Y [odd parts]:
+      f1: (317, 15, 332) -> Y=1578660 [odd: 317, 15, 83]
+      f2: (307, 33, 340) -> Y=3444540 [odd: 307, 33, 85]
+      f3: (295, 53, 348) -> Y=5440980 [odd: 295, 53, 87]
+      f4: (263, 100, 363) -> Y=9546900 [odd: 263, 25, 363]
+      f5: (257, 108, 365) -> Y=10130940 [odd: 257, 27, 365]
+      f6: (227, 145, 372) -> Y=12244380 [odd: 227, 145, 93]
+      f7: (220, 153, 373) -> Y=12555180 [odd: 55, 153, 373]
+      f8: (188, 187, 375) -> Y=13183500 [odd: 47, 187, 375]
+
+EXPORTED witness_G128_dual.txt      | G= 128 | roots= 182 | r/G=1.4219 | sha256=e64af6ca2a8c67cf | a=12103, M=5, E=5, K=6 (+0 partial), C_init=44 (incl x^2), slack=2g/+2r, misNodes=12
+    Ledger: C_init=44 + step0=12 + (K-1)*14=70 + partial=0 + slack=2 = 128 gates
+    MIS: raw=6, valid=6, |E_conf|=1, selected=5, nodes=12, optimal=true
+    Fibers (u,v,w) -> Y [odd parts]:
+      f1: (109, 2, 111) -> Y=24198 [odd: 109, 1, 111]
+      f2: (98, 21, 119) -> Y=244902 [odd: 49, 21, 119]
+      f3: (94, 27, 121) -> Y=307098 [odd: 47, 27, 121]
+      f4: (89, 34, 123) -> Y=372198 [odd: 89, 17, 123]
+      f5: (66, 61, 127) -> Y=511302 [odd: 33, 61, 127]
+
+EXPORTED witness_G1024_dual.txt     | G=1024 | roots=2250 | r/G=2.1973 | sha256=0c8c8ced6bcfa658 | a=53599, M=8, E=46, K=46 (+7 partial), C_init=88 (incl x^2), slack=0g/+0r, misNodes=17
+    Ledger: C_init=88 + step0=18 + (K-1)*20=900 + partial=18 + slack=0 = 1024 gates
+    MIS: raw=8, valid=8, |E_conf|=0, selected=8, nodes=17, optimal=true
+    Fibers (u,v,w) -> Y [odd parts]:
+      f1: (230, 3, 233) -> Y=160770 [odd: 115, 3, 233]
+      f2: (218, 25, 243) -> Y=1324350 [odd: 109, 25, 243]
+      f3: (207, 43, 250) -> Y=2225250 [odd: 207, 43, 125]
+      f4: (197, 58, 255) -> Y=2913630 [odd: 197, 29, 255]
+      f5: (177, 85, 262) -> Y=3941790 [odd: 177, 85, 131]
+      f6: (173, 90, 263) -> Y=4094910 [odd: 173, 45, 263]
+      f7: (163, 102, 265) -> Y=4405890 [odd: 163, 51, 265]
+      f8: (145, 122, 267) -> Y=4723230 [odd: 145, 61, 267]
+
+
+=== 2. 12-POINT EXACT-CERTIFIED BENCHMARK (MONOTONE FALLBACK ACROSS ALL FAMILIES) ===
+| Construction                 | r8 |r12 |r16 |r24 |r32 |r48 |r64 | r96 |r128 |r256 | r512 |r1024 | geo    | max r/G|
+|------------------------------|---:|---:|---:|---:|---:|---:|---:|----:|----:|----:|-----:|-----:|-------:|-------:|
+| Consecutive Squares (d=2)    |  5 |  7 |  9 | 13 | 17 | 25 | 33 |  49 |  65 | 129 |  257 |  513 | 0.5326 | 0.6250 |
+| Finite-Difference (d=2)      |  6 |  8 | 11 | 16 | 22 | 32 | 43 |  64 |  86 | 171 |  342 |  683 | 0.6778 | 0.7500 |
+| Gaussian Fibers (d=4)        |  6 |  8 | 11 | 16 | 22 | 32 | 43 |  64 |  86 | 216 |  469 | 1033 | 0.7345 | 1.0088 |
+| Monic Eisenstein (d=6)       |  6 |  8 | 11 | 16 | 22 | 39 | 56 | 103 | 155 | 360 |  788 | 1669 | 0.9460 | 1.6299 |
+| Dual x-Scaling (d=6)         |  6 |  8 | 11 | 16 | 22 | 39 | 56 | 121 | 182 | 452 | 1020 | 2250 | 1.0373 | 2.1973 |
